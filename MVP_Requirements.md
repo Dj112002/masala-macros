@@ -1,6 +1,6 @@
 # Nutrition Guide: MVP Requirements
 
-> **Status:** Draft v0.5  |  **Last updated:** 2026-11-20
+> **Status:** Draft v0.6  |  **Last updated:** 2026-11-20
 > Living document. Add notes under the relevant section or in **Section 18 (Open Notes)**.
 > Decisions made so far are recorded in **Section 16 (Decision Log)**.
 
@@ -89,7 +89,7 @@ ANYTIME
 ### 6.1 User Profile (one-time onboarding)
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-P1 | Collect name (**optional**, used for greeting only) | Must |
+| FR-P1 | Collect a **nickname** (required, unique, max 30 chars; first profile defaults to "Me"). Used only to tell profiles apart; never sent to the server | Must |
 | FR-P2 | Collect age (**required**) during greeting | Must |
 | FR-P3 | Collect sex (Male / Female / Prefer not to say) for BMR calculation | Must |
 | FR-P4 | Collect height (cm) and weight (kg) | Must |
@@ -102,6 +102,9 @@ ANYTIME
 | FR-P11 | Profile is entered **once** and remembered on return visits | Must |
 | FR-P12 | User can view/edit/delete their profile anytime | Must |
 | FR-P13 | Age-based handling: users under 18 see nutrition info but **no calorie-deficit / weight-loss targets** | Must |
+| FR-P14 | **Multiple profiles** (up to 10) in one browser, e.g. family members; add / view / edit / delete each | Must |
+| FR-P15 | **"Analyzing for" switcher** in the header (desktop/iPad) and mobile menu; the Analyze page follows the active person | Must |
+| FR-P16 | Consent note when adding someone else: only with their permission or as parent/guardian | Must |
 
 ### 6.2 Image Input
 | ID | Requirement | Priority |
@@ -417,6 +420,8 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-20 | Goals step = one weight goal (sets calories) + optional extras (adjust protein/advice) |
 | 2026-11-20 | Sesame added to allergy checklist |
 | 2026-11-20 | Pregnancy: no calorie deficit (GR-8) |
+| 2026-11-21 | Multiple profiles per browser (up to 10) with an "Analyzing for" switcher; built before milestone 3 so each analysis knows whose meal it is |
+| 2026-11-21 | Nickname required (was optional name); first profile defaults to "Me" |
 
 ### Still open
 - [x] ~~Exact OpenAI vision model name~~ → `gpt-6-luna`

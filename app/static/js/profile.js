@@ -1,8 +1,10 @@
-// Profile page: step-by-step wizard (first visit / edit) and saved-profile view.
+// Profiles page: list of people, add/edit wizard, and per-person details view.
 
-const STEPS = ["About you", "Your body", "Health", "Allergies & diet", "Goals", "Review"];
+const STEPS = ["About", "Body", "Health", "Allergies & diet", "Goals", "Review"];
 const OTHER_MAX = 200;
+const NAME_MAX = 30;
 
+// Every field a profile stores (besides id / computed / timestamps).
 const emptyForm = () => ({
   name: "",
   age: "",
@@ -20,6 +22,12 @@ const emptyForm = () => ({
   goals_other: "",
 });
 
+const pickFormFields = (obj) => {
+  const out = emptyForm();
+  for (const key of Object.keys(out)) if (obj[key] !== undefined) out[key] = obj[key];
+  return out;
+};
+
 // Which step each server-side field error belongs to (so we can jump back to it).
 const FIELD_STEP = {
   name: 1, age: 1,
@@ -34,43 +42,105 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("profilePage", () => ({
     steps: STEPS,
-    mode: "loading", // "loading" | "wizard" | "view"
+    mode: "loading", // "loading" | "list" | "view" | "wizard"
     step: 1,
+    profiles: [],
+    activeId: null,
+    editingId: null, // null = adding a new person
     form: emptyForm(),
     errors: {},
-    result: null, // full calculation shown on the Review step / view
+    result: null, // full calculation shown on Review / details
     preview: null, // live BMI/BMR preview on step 2
     busy: false,
     apiError: "",
     flash: "",
-    hasSaved: false,
     storageOk: true,
+    max: NG.MAX_PROFILES,
     options: {},
     _previewTimer: null,
 
     init() {
       this.options = JSON.parse(this.$root.dataset.options || "{}");
       this.storageOk = NG.store.available();
-      const saved = NG.store.load();
-      if (saved) {
-        this.hasSaved = true;
-        this.form = { ...emptyForm(), ...saved };
-        this.result = saved.computed || null;
-        this.mode = "view";
-        // Refresh numbers silently in case formulas/defaults changed since saving.
-        NG.refreshComputed(saved)
-          .then((p) => (this.result = p.computed))
-          .catch(() => {});
+      this.reload();
+
+      const wantsNew = new URLSearchParams(window.location.search).has("new");
+      if (wantsNew) window.history.replaceState(null, "", window.location.pathname);
+
+      if (this.profiles.length === 0 || (wantsNew && this.profiles.length < this.max)) {
+        this.startNew();
       } else {
-        this.mode = "wizard";
+        this.mode = "list";
       }
-      // Live preview while the user fills in step 2.
+
+      // Refresh everyone's numbers silently in case formulas changed since saving.
+      Promise.allSettled(this.profiles.map((p) => NG.refreshComputed(p))).then(() => this.reload());
+
+      window.addEventListener(NG.ACTIVE_CHANGED, () => this.reload());
       this.$watch("form", () => {
         if (this.mode === "wizard" && this.step === 2) this.schedulePreview();
       });
     },
 
-    // ---- Navigation ---------------------------------------------------------
+    reload() {
+      this.profiles = NG.store.all();
+      this.activeId = NG.store.active()?.id ?? null;
+    },
+
+    // ---- Modes ----------------------------------------------------------------
+    get isFirstProfile() {
+      return this.profiles.length === 0;
+    },
+
+    startNew() {
+      this.editingId = null;
+      this.form = emptyForm();
+      if (this.isFirstProfile) this.form.name = "Me";
+      this.result = null;
+      this.preview = null;
+      this.errors = {};
+      this.apiError = "";
+      this.mode = "wizard";
+      this.goTo(1);
+    },
+
+    edit(id) {
+      const p = NG.store.get(id);
+      if (!p) return;
+      this.editingId = id;
+      this.form = pickFormFields(p);
+      this.result = p.computed || null;
+      this.errors = {};
+      this.flash = "";
+      this.mode = "wizard";
+      this.goTo(1);
+    },
+
+    view(id) {
+      const p = NG.store.get(id);
+      if (!p) return;
+      this.editingId = id;
+      this.form = pickFormFields(p);
+      this.result = p.computed || null;
+      this.mode = "view";
+      this.$nextTick(() => this.$root.scrollIntoView({ behavior: "smooth", block: "start" }));
+    },
+
+    backToList() {
+      this.reload();
+      this.editingId = null;
+      this.errors = {};
+      this.apiError = "";
+      this.mode = this.profiles.length ? "list" : "wizard";
+    },
+
+    use(id) {
+      NG.store.setActive(id);
+      this.reload();
+      this.flash = `Now analyzing meals for ${NG.store.get(id)?.name}.`;
+    },
+
+    // ---- Wizard navigation ----------------------------------------------------
     get progressPct() {
       return Math.round((this.step / this.steps.length) * 100);
     },
@@ -98,13 +168,16 @@ document.addEventListener("alpine:init", () => {
       });
     },
 
-    // ---- Validation (mirrors the server rules for instant feedback) ---------
+    // ---- Validation (mirrors the server rules for instant feedback) -----------
     validateStep(n) {
       const f = this.form;
       const e = {};
       if (n === 1) {
-        if ((f.name || "").length > 50) e.name = "Please keep the name under 50 characters.";
-        if (!Number.isInteger(f.age)) e.age = "Please enter your age in whole years.";
+        const name = (f.name || "").trim();
+        if (!name) e.name = "Please enter a nickname, e.g. Me, Mom or Ali.";
+        else if (name.length > NAME_MAX) e.name = `Please keep the nickname under ${NAME_MAX} characters.`;
+        else if (NG.store.nameTaken(name, this.editingId)) e.name = `There's already a profile called "${name}".`;
+        if (!Number.isInteger(f.age)) e.age = "Please enter the age in whole years.";
         else if (f.age < 1 || f.age > 120) e.age = "Age must be between 1 and 120.";
       }
       if (n === 2) {
@@ -113,7 +186,7 @@ document.addEventListener("alpine:init", () => {
           e.height_cm = "Height must be between 50 and 250 cm.";
         if (!isNum(f.weight_kg) || f.weight_kg < 2 || f.weight_kg > 400)
           e.weight_kg = "Weight must be between 2 and 400 kg.";
-        if (!f.activity_level) e.activity_level = "Please choose your activity level.";
+        if (!f.activity_level) e.activity_level = "Please choose an activity level.";
       }
       if (n === 3 && f.conditions_other.length > OTHER_MAX) e.conditions_other = `Max ${OTHER_MAX} characters.`;
       if (n === 4 && f.allergies_other.length > OTHER_MAX) e.allergies_other = `Max ${OTHER_MAX} characters.`;
@@ -125,7 +198,7 @@ document.addEventListener("alpine:init", () => {
       return Object.keys(e).length === 0;
     },
 
-    // ---- Server calls -------------------------------------------------------
+    // ---- Server calls ---------------------------------------------------------
     schedulePreview() {
       clearTimeout(this._previewTimer);
       const f = this.form;
@@ -163,52 +236,31 @@ document.addEventListener("alpine:init", () => {
       }
     },
 
-    // ---- Save / edit / delete -----------------------------------------------
+    // ---- Save / delete --------------------------------------------------------
     save() {
-      const profile = {
-        ...this.form,
-        name: (this.form.name || "").trim(),
-        schema_version: NG.PROFILE_SCHEMA_VERSION,
-        computed: this.result,
-        updated_at: new Date().toISOString(),
-      };
-      NG.store.save(profile);
-      if (this.hasSaved) {
-        this.mode = "view";
-        this.flash = "Profile updated.";
+      const data = { ...pickFormFields(this.form), computed: this.result };
+      data.name = data.name.trim();
+      if (this.editingId) {
+        NG.store.upsert({ ...data, id: this.editingId });
+        this.backToList();
+        this.flash = `Saved changes to ${data.name}.`;
       } else {
+        NG.store.upsert(data); // new profiles become the active one
         window.location.href = this.$root.dataset.afterSave || "/analyze";
       }
     },
 
-    edit() {
-      this.flash = "";
-      this.errors = {};
-      this.mode = "wizard";
-      this.goTo(1);
+    remove(id) {
+      const p = NG.store.get(id);
+      if (!p) return;
+      if (!window.confirm(`Delete ${p.name}'s profile from this browser? This can't be undone.`)) return;
+      NG.store.remove(id);
+      this.backToList();
+      this.flash = `${p.name}'s profile was deleted.`;
+      if (!this.profiles.length) this.startNew();
     },
 
-    cancelEdit() {
-      const saved = NG.store.load();
-      this.form = { ...emptyForm(), ...saved };
-      this.result = saved?.computed || this.result;
-      this.errors = {};
-      this.mode = "view";
-    },
-
-    remove() {
-      if (!window.confirm("Delete your profile from this browser? This can't be undone.")) return;
-      NG.store.clear();
-      this.form = emptyForm();
-      this.result = null;
-      this.preview = null;
-      this.hasSaved = false;
-      this.flash = "Your profile was deleted from this browser.";
-      this.mode = "wizard";
-      this.goTo(1);
-    },
-
-    // ---- Display helpers ----------------------------------------------------
+    // ---- Display helpers ------------------------------------------------------
     fmt: NG.fmt,
 
     label(group, id) {

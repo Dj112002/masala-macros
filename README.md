@@ -55,6 +55,7 @@ tests/             pytest suite
 |---|---|---|
 | 1 | Project skeleton | ✅ Done |
 | 2 | Profile | ✅ Done |
+| 2.5 | Multiple profiles + switcher | ✅ Done |
 | 3 | Upload + recognition | ⏳ Next |
 | 4 | USDA lookup + food table | |
 | 5 | Results UI + edits | |

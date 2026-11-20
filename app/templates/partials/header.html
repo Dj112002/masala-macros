@@ -1,33 +1,62 @@
 {% set nav_items = [
   ("pages.analyze", "Analyze a meal"),
-  ("pages.profile", "My profile"),
+  ("pages.profile", "Profiles"),
   ("pages.about", "About"),
 ] %}
 
 <header class="sticky top-0 z-30 border-b border-white/60 bg-white/70 backdrop-blur" x-data="navMenu">
-  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-    <a href="{{ url_for('pages.welcome') }}" class="flex min-h-11 items-center gap-2 font-semibold text-slate-900">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+    <a href="{{ url_for('pages.welcome') }}" class="flex min-h-11 shrink-0 items-center gap-2 font-semibold text-slate-900">
       <span class="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white">
         {% include "partials/icon_leaf.html" %}
       </span>
       <span class="text-base sm:text-lg">Nutrition Guide</span>
     </a>
 
-    {# Desktop / iPad nav #}
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
-      {% for endpoint, label in nav_items %}
-        <a href="{{ url_for(endpoint) }}"
-           class="nav-link {% if request.endpoint == endpoint %}nav-link-active{% endif %}"
-           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
+    <div class="flex items-center gap-2">
+      {# Desktop / iPad nav #}
+      <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+        {% for endpoint, label in nav_items %}
+          <a href="{{ url_for(endpoint) }}"
+             class="nav-link {% if request.endpoint == endpoint %}nav-link-active{% endif %}"
+             {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
 
-    {# Mobile menu button #}
-    <button type="button" class="btn btn-secondary px-3 md:hidden"
-            @click="toggle()" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="Toggle menu">
-      <svg x-show="!open" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
-      <svg x-show="open" x-cloak class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
+      {# "For: Mom ▾" switcher (desktop / iPad). Hidden until at least one profile exists. #}
+      <div class="relative hidden md:block" x-data="profileSwitcher" x-show="profiles.length" x-cloak
+           @click.outside="open = false" @keydown.escape.window="open = false">
+        <button type="button" class="btn btn-secondary max-w-56" @click="open = !open"
+                :aria-expanded="open.toString()" aria-haspopup="true" data-testid="switcher-button">
+          <span class="text-slate-500">For:</span>
+          <span class="truncate" x-text="activeName"></span>
+          <svg class="size-4 shrink-0 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div x-show="open" x-cloak x-transition.opacity
+             class="absolute right-0 z-40 mt-2 w-64 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-slate-100" role="menu">
+          <p class="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-slate-400">Analyzing meals for</p>
+          <template x-for="p in profiles" :key="p.id">
+            <button type="button" role="menuitemradio" :aria-checked="(p.id === activeId).toString()" @click="choose(p.id)"
+                    class="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm hover:bg-slate-50">
+              <span class="truncate" x-text="p.name"></span>
+              <svg x-show="p.id === activeId" class="size-4 shrink-0 text-brand-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+            </button>
+          </template>
+          <div class="my-2 border-t border-slate-100"></div>
+          <a x-show="profiles.length < max" href="{{ url_for('pages.profile', new=1) }}" role="menuitem"
+             class="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">+ Add a person</a>
+          <a href="{{ url_for('pages.profile') }}" role="menuitem"
+             class="flex min-h-11 items-center rounded-xl px-3 text-sm text-slate-600 hover:bg-slate-50">Manage profiles</a>
+        </div>
+      </div>
+
+      {# Mobile menu button #}
+      <button type="button" class="btn btn-secondary px-3 md:hidden"
+              @click="toggle()" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="Toggle menu">
+        <svg x-show="!open" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg x-show="open" x-cloak class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
   </div>
 
   {# Mobile nav panel #}
@@ -38,5 +67,20 @@
          class="nav-link {% if request.endpoint == endpoint %}nav-link-active{% endif %}"
          {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+
+    {# Mobile switcher #}
+    <div x-data="profileSwitcher" x-show="profiles.length" x-cloak class="mt-3 border-t border-slate-100 pt-3">
+      <p class="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-slate-400">Analyzing meals for</p>
+      <template x-for="p in profiles" :key="p.id">
+        <button type="button" @click="choose(p.id)" :aria-pressed="(p.id === activeId).toString()"
+                class="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm"
+                :class="p.id === activeId ? 'bg-brand-50 font-medium text-brand-900' : 'text-slate-700'">
+          <span class="truncate" x-text="p.name"></span>
+          <span x-show="p.id === activeId" class="text-xs text-brand-700">Active</span>
+        </button>
+      </template>
+      <a x-show="profiles.length < max" href="{{ url_for('pages.profile', new=1) }}"
+         class="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-brand-700">+ Add a person</a>
+    </div>
   </nav>
 </header>

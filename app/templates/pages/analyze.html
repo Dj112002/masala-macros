@@ -17,7 +17,11 @@
   {# Has a profile #}
   <section x-show="ready && profile" x-cloak class="space-y-6">
     <div class="card">
-      <h1 class="text-2xl font-bold text-slate-900" x-text="greeting"></h1>
+      <p class="text-sm font-medium text-brand-700">
+        Analyzing for <span x-text="isSelf ? 'you' : profile?.name" data-testid="analyzing-for"></span>
+        · <a href="{{ url_for('pages.profile') }}" class="underline-offset-4 hover:underline">change</a>
+      </p>
+      <h1 class="mt-1 text-2xl font-bold text-slate-900" x-text="isSelf ? 'What are you eating?' : `What is ${profile?.name} eating?`"></h1>
       <p class="mt-2 text-slate-600">
         Photo upload and analysis are coming in milestone 3. Images up to {{ max_upload_mb }} MB will be supported (JPG, PNG, HEIC, WEBP).
       </p>
@@ -25,8 +29,8 @@
 
     <div class="card">
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold text-slate-900">Your daily targets</h2>
-        <a href="{{ url_for('pages.profile') }}" class="text-sm font-medium text-brand-700 hover:underline">Edit profile</a>
+        <h2 class="font-semibold text-slate-900" x-text="isSelf ? 'Your daily targets' : `${profile?.name}'s daily targets`"></h2>
+        <a href="{{ url_for('pages.profile') }}" class="text-sm font-medium text-brand-700 hover:underline">Profiles</a>
       </div>
       <div class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
         <template x-for="t in [

@@ -1,4 +1,4 @@
-// Analyze page. Milestone 2: checks for a profile and shows daily targets.
+// Analyze page. Shows who we're analyzing for (the active profile) and their daily targets.
 // Photo upload + analysis arrive in milestone 3.
 
 document.addEventListener("alpine:init", () => {
@@ -8,18 +8,23 @@ document.addEventListener("alpine:init", () => {
     fmt: NG.fmt,
 
     init() {
-      this.profile = NG.store.load();
+      this.load();
       this.ready = true;
       if (this.profile) {
         NG.refreshComputed(this.profile)
-          .then((p) => (this.profile = p))
+          .then((p) => p && (this.profile = p))
           .catch(() => {});
       }
+      // Header switcher changed the person: update this page instantly.
+      window.addEventListener(NG.ACTIVE_CHANGED, () => this.load());
     },
 
-    get greeting() {
-      const name = this.profile?.name?.trim();
-      return name ? `Hi ${name}, what are you eating?` : "What are you eating?";
+    load() {
+      this.profile = NG.store.active();
+    },
+
+    get isSelf() {
+      return (this.profile?.name || "").trim().toLowerCase() === "me";
     },
   }));
 });

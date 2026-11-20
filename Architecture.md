@@ -1,6 +1,6 @@
 # Nutrition Guide: MVP Architecture
 
-> **Status:** Draft v0.3  |  **Last updated:** 2026-11-20
+> **Status:** Draft v0.4  |  **Last updated:** 2026-11-20
 > Companion to `MVP_Requirements.md` (requirement IDs like FR-x / NFR-x / OPS-x / GR-x refer to that doc).
 > Design only, no code. Add notes in **Section 16 (Open Notes)**.
 
@@ -200,11 +200,15 @@ Applied per nutrient, after converting both results to per 100 g:
 
 ## 6. Data Models
 
-### 6.1 Browser: Profile (localStorage)
+### 6.1 Browser: Profiles (localStorage)
+
+Stored under key `ng_profiles` as `{schema_version: 2, active_id, profiles: [ … ]}` (max 10 profiles). The milestone-2 format (single profile under `ng_profile`, schema v1) is **migrated automatically** on first load and the old key removed. Each profile:
+
 | Field | Type | Notes |
 |---|---|---|
 | schema_version | int | For future migrations |
-| name | string? | Optional; greeting only; **never sent to the LLM** |
+| id | string | Random id (`p_…`) |
+| name | string | Nickname, required, unique; **never sent to the server or LLM** |
 | age | int | Required |
 | sex | male / female / unspecified | |
 | height_cm, weight_kg | number | |
