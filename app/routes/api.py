@@ -5,7 +5,10 @@ from __future__ import annotations
 from flask import Blueprint, current_app, g, jsonify, request
 from pydantic import ValidationError
 
+from app.llm.client import LLMError
+from app.services.image_processing import ImageError, prepare_image
 from app.services.profile_calc import ProfileInput, compute_profile
+from app.services.recognition import NotFoodError, clean_comment, recognize_food
 
 bp = Blueprint("api", __name__)
 
@@ -54,6 +57,75 @@ def profile_compute():
 
     result = compute_profile(profile, domain.nutrition_defaults)
     return jsonify(result.model_dump())
+
+
+# What users see when the AI step fails (kind -> HTTP status, message).
+LLM_ERROR_RESPONSES = {
+    "timeout": (504, "The analysis took too long. Please try again."),
+    "rate_limited": (503, "Our AI service is busy right now. Please try again in a minute."),
+    "auth": (503, "Photo analysis isn't configured correctly. Please contact the site owner."),
+    "refused": (422, "This photo couldn't be analyzed. Please try a different photo of your meal."),
+    "bad_output": (502, "We couldn't read the analysis. Please try again."),
+    "unavailable": (502, "Our AI service is unavailable right now. Please try again shortly."),
+}
+
+
+@bp.post("/api/analyze")
+def analyze():
+    """Meal photo (+ optional note) -> detected foods with portion estimates.
+
+    Expects multipart/form-data: `image` (file) and optional `comment` (text).
+    The photo is processed in memory and never stored. Rate-limited per IP (see create_app).
+    """
+    ng = current_app.extensions["ng"]
+    settings = ng["settings"]
+
+    upload = request.files.get("image")
+    if upload is None or not upload.filename:
+        return _error(400, "Please choose a photo to analyze.", code="no_image")
+
+    comment_raw = request.form.get("comment", "")
+    if len(comment_raw) > settings.max_comment_chars:
+        return _error(400, f"Please keep the note under {settings.max_comment_chars} characters.", code="comment_too_long")
+
+    llm = ng["llm"]
+    if llm is None:
+        return _error(503, "Photo analysis isn't set up yet (the OpenAI API key is missing).", code="llm_not_configured")
+
+    try:
+        image = prepare_image(upload.read(), max_side=settings.image_max_side_px)
+    except ImageError as exc:
+        return _error(exc.status, str(exc), code="bad_image")
+
+    prompt = ng["prompts"].get("food_recognition")
+    try:
+        outcome = recognize_food(image, clean_comment(comment_raw, settings.max_comment_chars),
+                                 llm=llm, prompt=prompt, trace_id=g.request_id)
+    except NotFoodError:
+        return _error(422, "We couldn't spot any food in this photo. Try a clearer photo of your meal.", code="not_food")
+    except LLMError as exc:
+        current_app.logger.warning("LLM error during analysis (request_id=%s): %s", g.request_id, exc)
+        status, message = LLM_ERROR_RESPONSES.get(exc.kind, (502, "Something went wrong analyzing the photo."))
+        return _error(status, message, code=f"llm_{exc.kind}")
+
+    result = outcome.result
+    body = {
+        "analysis_id": g.request_id,
+        "dish_title": result.dish_title,
+        "image_quality": result.image_quality,
+        "items": [{"id": f"item{n}", **item.model_dump()} for n, item in enumerate(result.items, start=1)],
+        "assumptions": result.assumptions,
+    }
+    if not settings.is_production:
+        call = outcome.call  # handy while developing; hidden from real users
+        body["debug"] = {
+            "model": call.model, "prompt": f"{call.prompt_name}/{call.prompt_version}", "prompt_hash": call.prompt_hash,
+            "latency_ms": call.latency_ms, "input_tokens": call.input_tokens, "output_tokens": call.output_tokens,
+            "reasoning_tokens": call.reasoning_tokens, "cost_usd": call.cost_usd, "dropped_items": outcome.dropped_items,
+            "image_px": f"{image.width}x{image.height}", "original_kb": round(image.original_bytes / 1024),
+            "sent_kb": round(len(image.jpeg) / 1024),
+        }
+    return jsonify(body)
 
 
 # ---------------------------------------------------------------------------

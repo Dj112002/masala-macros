@@ -1,6 +1,6 @@
 # Nutrition Guide: MVP Requirements
 
-> **Status:** Draft v0.6  |  **Last updated:** 2026-11-20
+> **Status:** Draft v0.7  |  **Last updated:** 2026-11-20
 > Living document. Add notes under the relevant section or in **Section 18 (Open Notes)**.
 > Decisions made so far are recorded in **Section 16 (Decision Log)**.
 
@@ -422,6 +422,9 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-20 | Pregnancy: no calorie deficit (GR-8) |
 | 2026-11-21 | Multiple profiles per browser (up to 10) with an "Analyzing for" switcher; built before milestone 3 so each analysis knows whose meal it is |
 | 2026-11-21 | Nickname required (was optional name); first profile defaults to "Me" |
+| 2026-11-21 | gpt-6-luna priced at $0.10 / $0.01 cached / $0.50 per 1M tokens (in / cached in / out); measured ~$0.0003 and ~4.5 s per photo |
+| 2026-11-21 | Background items (e.g. dessert on a side stand) are listed separately as "maybe not part of this meal"; decorations are not listed |
+| 2026-11-21 | Rate limit on /api/analyze: 10 per minute, 100 per day per IP |
 
 ### Still open
 - [x] ~~Exact OpenAI vision model name~~ → `gpt-6-luna`

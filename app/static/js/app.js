@@ -148,17 +148,21 @@ NG.store = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// API helper: POST JSON, throw a friendly Error (with .fields) on failure.
+// API helpers: POST JSON or a form (file upload). On failure they throw a friendly
+// Error with .status, .code (e.g. "not_food") and .fields (per-field messages).
 // ---------------------------------------------------------------------------
-NG.postJSON = async (path, body) => {
+NG.postJSON = (path, body, opts = {}) =>
+  NG._post(path, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, opts);
+
+// `formData` is a FormData object, e.g. with an image file. The browser sets the right headers.
+NG.postForm = (path, formData, opts = {}) => NG._post(path, { body: formData }, opts);
+
+NG._post = async (path, init, { signal } = {}) => {
   let response;
   try {
-    response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
+    response = await fetch(path, { method: "POST", signal, ...init });
+  } catch (err) {
+    if (err.name === "AbortError") throw err; // the user cancelled
     throw Object.assign(new Error("Can't reach the server. Check your connection and try again."), { fields: {} });
   }
   let data = null;
@@ -171,6 +175,7 @@ NG.postJSON = async (path, body) => {
     const err = new Error(data?.error?.message || "Something went wrong. Please try again.");
     err.fields = data?.error?.fields || {};
     err.status = response.status;
+    err.code = data?.error?.code || null;
     throw err;
   }
   return data;

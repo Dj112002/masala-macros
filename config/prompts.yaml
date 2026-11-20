@@ -1,0 +1,6 @@
+# Which version of each prompt is ACTIVE (OPS-1).
+# Prompt files live in prompts/<name>/<version>.yaml.
+# To try a new prompt: add prompts/<name>/v2.yaml, run the evals, then switch here.
+
+active:
+  food_recognition: v1

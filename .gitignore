@@ -17,3 +17,6 @@ instance/
 # OS / editor
 .DS_Store
 .vscode/
+
+# Evaluation photos (may be copyrighted or personal). The answer key (labels.yaml) IS committed.
+evals/dataset/images/

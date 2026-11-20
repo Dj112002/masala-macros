@@ -20,6 +20,7 @@ While editing templates, run `make css-watch` in a second terminal so Tailwind r
 | Command | What it does |
 |---|---|
 | `make test` | Run the test suite (includes browser tests in `tests/e2e/` if Google Chrome is installed) |
+| `make try-recognition` | Run **real** food recognition on `evals/dataset/images/` and grade it (paid, ~$0.0003/photo) |
 | `make css` | Build minified CSS once |
 | `make docker-up` | Build and run the production image on http://127.0.0.1:8000 (needs `SECRET_KEY` in `.env`) |
 | `make docker-down` | Stop it |
@@ -56,8 +57,8 @@ tests/             pytest suite
 | 1 | Project skeleton | ✅ Done |
 | 2 | Profile | ✅ Done |
 | 2.5 | Multiple profiles + switcher | ✅ Done |
-| 3 | Upload + recognition | ⏳ Next |
-| 4 | USDA lookup + food table | |
+| 3 | Upload + recognition | ✅ Done |
+| 4 | USDA lookup + food table | ⏳ Next |
 | 5 | Results UI + edits | |
 | 6 | Web fallback | |
 | 7 | Personalization + guardrails | |

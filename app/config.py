@@ -49,11 +49,16 @@ class Settings(BaseSettings):
 
     # Limits and timeouts (seconds)
     max_upload_mb: int = Field(default=10, ge=1, le=50)
+    image_max_side_px: int = Field(default=1024, ge=256, le=4096)  # photos are shrunk to this before the AI sees them
+    analyze_rate_limit: str = "10 per minute;100 per day"  # per IP address (protects API costs)
+    max_comment_chars: int = 300
     timeout_usda_s: float = 3.0
     timeout_search_s: float = 8.0
-    timeout_llm_s: float = 15.0
+    timeout_llm_s: float = 45.0  # vision + reasoning calls can take 5–20 s
 
     config_dir: Path = BASE_DIR / "config"
+    prompts_dir: Path = BASE_DIR / "prompts"
+    instance_dir: Path = BASE_DIR / "instance"  # local runtime data (logs, later the database)
 
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":
@@ -146,7 +151,25 @@ class Allergens(BaseModel):
 
 class ModelPrice(BaseModel):
     input_per_1m_tokens_usd: float | None = None
+    cached_input_per_1m_tokens_usd: float | None = None
     output_per_1m_tokens_usd: float | None = None
+
+    def cost_usd(self, input_tokens: int, cached_tokens: int, output_tokens: int) -> float | None:
+        """Cost of one call, or None if any needed price is unknown (never guess).
+
+        Example: 1,200 input (200 cached) + 400 output tokens on gpt-6-luna
+          = 1,000 x $0.10/1M + 200 x $0.01/1M + 400 x $0.50/1M = $0.000302
+        """
+        if self.input_per_1m_tokens_usd is None or self.output_per_1m_tokens_usd is None:
+            return None
+        cached_price = self.cached_input_per_1m_tokens_usd
+        if cached_price is None:
+            cached_price = self.input_per_1m_tokens_usd
+        uncached = max(input_tokens - cached_tokens, 0)
+        total = (uncached * self.input_per_1m_tokens_usd
+                 + cached_tokens * cached_price
+                 + output_tokens * self.output_per_1m_tokens_usd)
+        return round(total / 1_000_000, 8)
 
 
 class Pricing(BaseModel):

@@ -1,10 +1,13 @@
 # Price table for per-request cost tracking (OPS-3, Architecture §10).
-# TODO: fill in from the providers' current pricing pages before cost dashboards go live.
-# Left as null so we never log made-up costs; null = "unknown" in metrics.
+# Source: https://developers.openai.com/docs/models/gpt-6-luna (checked 2026-11-21).
+# Image tokens are included in input_tokens reported by the API.
+# null = unknown (cost is then logged as null, never guessed).
 
 models:
   gpt-6-luna:
-    input_per_1m_tokens_usd: null
-    output_per_1m_tokens_usd: null
+    input_per_1m_tokens_usd: 0.10
+    cached_input_per_1m_tokens_usd: 0.01
+    output_per_1m_tokens_usd: 0.50   # includes hidden reasoning tokens
 
+# TODO (milestone 6): fill in from Tavily's pricing page.
 tavily_per_search_usd: null

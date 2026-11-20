@@ -1,0 +1,41 @@
+# Evaluation dataset: the "answer key" for test photos (OPS-4).
+# Images live in evals/dataset/images/ (NOT committed to git: may be copyrighted or personal).
+#
+# For each photo:
+#   expected:      foods that SHOULD be detected (likely_eaten: true).
+#                  `any_of` lists acceptable words; an item matches if its name contains one of them.
+#   optional:      may be detected either way (e.g. background desserts) without penalty.
+#   must_not:      decorations/props that should NOT be listed as eaten food.
+#   grams:         reference portion weight, when known (null = unknown; added later for portion evals).
+
+images:
+  - file: chicken_biryani.jpg
+    cuisine: south_asian
+    notes: Main dish in a copper handi; jalebi, fried onions, whole spices and cardamom around it.
+    expected:
+      - { any_of: [biryani], grams: null }
+    optional:
+      - { any_of: [jalebi] }
+      - { any_of: [fried onion, birista] }
+    must_not: [cardamom, cinnamon, lantern]
+
+  - file: masala_dosa.jpg
+    cuisine: south_indian
+    notes: Masala dosa with potato filling, sambar and coconut chutney; dried chillies and coriander seeds as decoration.
+    expected:
+      - { any_of: [dosa], grams: null }
+      - { any_of: [sambar], grams: null }
+      - { any_of: [chutney], grams: null }
+    optional: []
+    must_not: [dried chilli, dried chili, red chilli, coriander seed]
+
+  - file: dal_rice_aloo_cucumber.jpeg
+    cuisine: south_asian
+    notes: Everyday thali on a steel plate; herbs and jars in the background.
+    expected:
+      - { any_of: [dal, lentil], grams: null }
+      - { any_of: [rice], grams: null }
+      - { any_of: [cucumber], grams: null }
+      - { any_of: [aloo, potato], grams: null }
+    optional: []
+    must_not: []

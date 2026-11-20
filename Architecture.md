@@ -1,6 +1,6 @@
 # Nutrition Guide: MVP Architecture
 
-> **Status:** Draft v0.4  |  **Last updated:** 2026-11-20
+> **Status:** Draft v0.5  |  **Last updated:** 2026-11-20
 > Companion to `MVP_Requirements.md` (requirement IDs like FR-x / NFR-x / OPS-x / GR-x refer to that doc).
 > Design only, no code. Add notes in **Section 16 (Open Notes)**.
 
@@ -409,6 +409,16 @@ All resolved (2026-11-20):
 _New questions go here:_
 
 ---
+
+## 14b. Milestone 3 implementation notes
+
+- **Model call:** OpenAI Responses API (`responses.parse`, SDK v3) with a Pydantic `text_format`; `store=False`; `reasoning.effort=low`. gpt-6-luna rejects `temperature`, so it is never sent.
+- **Prompt files:** `prompts/food_recognition/v1.yaml` (instructions, user template, params, changelog); active version in `config/prompts.yaml`. Each call logs name, version and a 12-char content hash.
+- **Call log (interim, until Langfuse in milestone 8):** `instance/llm_calls.jsonl`, one JSON line per LLM call: trace id, prompt/version/hash, model, status, latency, tokens (incl. cached + reasoning), cost. No user text, no images.
+- **Image prep:** Pillow + pillow-heif; content-sniffed; EXIF-rotated, then EXIF/GPS stripped; max side 1024 px; JPEG q85.
+- **Vision output fields:** `name, usda_query, is_composite_dish, est_grams, household_unit, confidence, likely_eaten, cooking_method` + `is_food, image_quality, dish_title, assumptions`. Sanity checks: drop grams ≤ 0, cap 2 kg/item, ≤ 15 items, ≤ 5 assumptions.
+- **Evaluation seed:** `evals/dataset/labels.yaml` (answer key, committed) + `evals/dataset/images/` (not committed). `make try-recognition` runs real recognition and grades recall / extras / decorations.
+- **Rate limiting:** Flask-Limiter, in-memory per process (move to Redis for multi-worker production).
 
 ## 15. Build Order (suggested milestones)
 

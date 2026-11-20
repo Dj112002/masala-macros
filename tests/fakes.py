@@ -1,0 +1,50 @@
+"""Test doubles: a fake LLM that returns canned answers instantly and for free."""
+
+from __future__ import annotations
+
+import io
+
+from PIL import Image
+
+from app.llm.client import LLMCallRecord
+from app.schemas.recognition import DetectedItem, RecognitionResult
+
+
+def item(name="Rice", grams=160.0, eaten=True, **kw) -> DetectedItem:
+    data = dict(name=name, usda_query=name.lower(), is_composite_dish=False, est_grams=grams,
+                household_unit="1 cup", confidence="high", likely_eaten=eaten, cooking_method=None)
+    data.update(kw)
+    return DetectedItem(**data)
+
+
+def recognition(items=None, is_food=True, title="Rice with dal", **kw) -> RecognitionResult:
+    data = dict(is_food=is_food, image_quality="good", dish_title=title,
+                items=items if items is not None else [item(), item("Dal tadka", 150, is_composite_dish=True)],
+                assumptions=["Assumed dal cooked with 1 tsp ghee"])
+    data.update(kw)
+    return RecognitionResult(**data)
+
+
+class FakeLLM:
+    """Records every call; returns `answer` or raises it if it's an exception."""
+
+    model = "fake-model"
+
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls: list[dict] = []
+
+    def parse(self, prompt, schema, *, user_text, image_jpeg, trace_id):
+        self.calls.append({"prompt": prompt, "user_text": user_text, "image_jpeg": image_jpeg, "trace_id": trace_id})
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        record = LLMCallRecord(trace_id=trace_id, prompt_name=prompt.name, prompt_version=prompt.version,
+                               prompt_hash=prompt.content_hash, model=self.model, latency_ms=12,
+                               input_tokens=1000, output_tokens=300, cost_usd=0.00025)
+        return self.answer, record
+
+
+def make_image_bytes(fmt="JPEG", size=(800, 600), color=(200, 150, 50), mode="RGB", **save_kw) -> bytes:
+    buf = io.BytesIO()
+    Image.new(mode, size, color if mode != "RGBA" else (*color, 128)).save(buf, format=fmt, **save_kw)
+    return buf.getvalue()

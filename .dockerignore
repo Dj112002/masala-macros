@@ -11,3 +11,4 @@ tests/
 *.md
 *.png
 app/static/css/app.css
+evals/
