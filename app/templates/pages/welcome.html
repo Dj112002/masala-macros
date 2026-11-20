@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block head_scripts %}
+  {# Not deferred on purpose: redirects returning users before the page is drawn. #}
+  <script src="{{ url_for('static', filename='js/welcome-redirect.js') }}?v={{ app_version }}" data-target="{{ url_for('pages.analyze') }}"></script>
+{% endblock %}
+
+{% block content %}
+<section class="grid items-center gap-10 lg:grid-cols-2">
+  <div>
+    <p class="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-700">
+      Works with every cuisine
+    </p>
+    <h1 class="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+      Snap your plate,<br>know your nutrition.
+    </h1>
+    <p class="mt-4 max-w-xl text-lg text-slate-600">
+      Upload a photo of your meal and get calories, protein, carbs, fat and fiber,
+      plus one line of advice tailored to your health and goals.
+    </p>
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href="{{ url_for('pages.profile') }}" class="btn btn-primary text-base">Get started</a>
+      <a href="{{ url_for('pages.about') }}" class="btn btn-secondary text-base">How it works</a>
+    </div>
+    <p class="mt-4 text-sm text-slate-500">
+      Your profile stays on this device. We don't store your photos.
+    </p>
+  </div>
+
+  {# Preview card, styled after sample_output.png #}
+  <div class="card mx-auto w-full max-w-md" aria-label="Example result">
+    <div class="mb-5 flex aspect-[4/3] items-center justify-center rounded-2xl bg-linear-to-br from-slate-700 to-slate-900 text-slate-300">
+      <span class="text-sm">Your meal photo</span>
+    </div>
+    <h2 class="text-lg font-semibold text-slate-900">Roasted pumpkin, quinoa, tomatoes &amp; greens salad</h2>
+    <p class="mt-1 text-slate-500">261 Cal</p>
+    <div class="mt-6 grid grid-cols-4 gap-2 text-center">
+      {% for value, label in [("8.6 g", "Protein"), ("33.3 g", "Carbs"), ("11.7 g", "Fats"), ("7.5 g", "Fiber")] %}
+        <div class="flex flex-col items-center gap-2">
+          <div class="icon-tile" aria-hidden="true"><span class="size-2.5 rounded-full bg-brand-500"></span></div>
+          <p class="text-base font-semibold text-slate-900 sm:text-lg">{{ value }}</p>
+          <p class="text-xs text-slate-500 sm:text-sm">{{ label }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="mt-16 grid gap-4 md:grid-cols-3" aria-label="How it works">
+  {% for step, title, text in [
+    ("1", "Set up your profile", "Age, body stats, health conditions, allergies and goals. Takes about a minute, and only once."),
+    ("2", "Upload a meal photo", "From your gallery, files or photo library. Add a note like \"cooked in ghee\" if you like."),
+    ("3", "Get your breakdown", "Nutrition per item and in total, % of your daily needs, allergen alerts and personal advice."),
+  ] %}
+    <div class="card">
+      <span class="flex size-9 items-center justify-center rounded-xl bg-brand-100 text-sm font-bold text-brand-700">{{ step }}</span>
+      <h3 class="mt-4 font-semibold text-slate-900">{{ title }}</h3>
+      <p class="mt-2 text-sm text-slate-600">{{ text }}</p>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

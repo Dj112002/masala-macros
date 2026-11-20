@@ -1,0 +1,34 @@
+# Rule-based allergen keyword map (Architecture §9, GR-6).
+# Matched case-insensitively as WHOLE WORDS/PHRASES (so "til" does not match "lentil")
+# against detected item names and assumptions.
+# Results are combined with the LLM's allergen flags; rules always win.
+# Err on the side of caution: when in doubt, add the keyword.
+
+allergens:
+  nuts:
+    [almond, badam, cashew, kaju, pistachio, pista, walnut, akhrot, hazelnut, pecan,
+     macadamia, brazil nut, pine nut, chilgoza, praline, marzipan, nougat, pesto,
+     korma, baklava, frangipane, nutella, mixed nuts]
+  peanuts:
+    [peanut, groundnut, moongphali, satay, peanut butter, pad thai, gado gado, kung pao]
+  dairy:
+    [milk, cheese, paneer, butter, ghee, cream, malai, yogurt, yoghurt, dahi, curd,
+     raita, lassi, kheer, kulfi, ice cream, whey, custard, mozzarella, khoya, mawa,
+     rasmalai, gulab jamun, labneh, tzatziki, alfredo, makhani]
+  gluten:
+    [wheat, flour, maida, atta, roti, chapati, naan, paratha, puri, bread, bun, pasta,
+     noodle, couscous, bulgur, barley, rye, semolina, suji, sooji, seitan, pizza,
+     samosa, cake, biscuit, cookie, croissant, tortilla, pita, soy sauce, haleem]
+  eggs:
+    [egg, omelette, omelet, mayonnaise, mayo, meringue, custard, anda, frittata,
+     quiche, aioli, carbonara]
+  soy:
+    [soy, soya, tofu, tempeh, edamame, miso, soy sauce, teriyaki]
+  shellfish:
+    [shrimp, prawn, jhinga, crab, lobster, crayfish, scallop, mussel, oyster, clam,
+     squid, calamari, octopus]
+  fish:
+    [fish, machli, salmon, tuna, cod, sardine, anchovy, mackerel, tilapia, pomfret,
+     hilsa, rohu, sushi, fish sauce, worcestershire]
+  sesame:
+    [sesame, til, tahini, hummus, halva, gomasio, za'atar, baba ganoush]

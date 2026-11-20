@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Snap your plate, know your nutrition. Upload a meal photo and get its nutritional breakdown with personal guidance.">
+  <title>{% block title %}Nutrition Guide{% endblock %} · Nutrition Guide</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+  {% block head_scripts %}{% endblock %}
+  {# app.js and page scripts register Alpine components, so they must load before Alpine (defer keeps order). #}
+  <script defer src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}"></script>
+  {% block page_scripts %}{% endblock %}
+  <script defer src="{{ url_for('static', filename='vendor/alpine-3.17.5.min.js') }}"></script>
+</head>
+<body class="flex min-h-dvh flex-col bg-linear-to-br from-brand-50 via-slate-50 to-white font-sans text-slate-800 antialiased">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
+
+  {% include "partials/header.html" %}
+
+  <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "partials/footer.html" %}
+</body>
+</html>

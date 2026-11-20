@@ -1,0 +1,56 @@
+# Choices shown in the profile wizard (Requirements §6.1).
+# Single source of truth: the server renders these as checkboxes/radios AND validates
+# submitted profiles against these ids. Change labels freely; changing an `id`
+# breaks profiles already saved in users' browsers.
+
+sexes:
+  - { id: male, label: Male }
+  - { id: female, label: Female }
+  - { id: unspecified, label: Prefer not to say }
+
+activity_levels:
+  - { id: sedentary,   label: Sedentary,         hint: "Mostly sitting (e.g., desk job), little or no exercise" }
+  - { id: light,       label: Lightly active,    hint: "Light exercise or walking 1–3 days a week" }
+  - { id: moderate,    label: Moderately active, hint: "Exercise 3–5 days a week" }
+  - { id: active,      label: Very active,       hint: "Hard exercise 6–7 days a week" }
+  - { id: very_active, label: Extra active,      hint: "Physical job plus training, or training twice a day" }
+
+conditions:
+  - { id: diabetes,         label: Diabetes (type 1 or 2) }
+  - { id: prediabetes,      label: Pre-diabetes }
+  - { id: hypertension,     label: High blood pressure }
+  - { id: high_cholesterol, label: High cholesterol }
+  - { id: pcos,             label: PCOS }
+  - { id: thyroid,          label: Thyroid condition }
+  - { id: kidney_disease,   label: Kidney disease }
+  - { id: heart_disease,    label: Heart disease }
+  - { id: pregnancy,        label: Pregnant }
+
+allergies:
+  - { id: nuts,      label: Tree nuts }
+  - { id: peanuts,   label: Peanuts }
+  - { id: dairy,     label: Dairy / lactose }
+  - { id: gluten,    label: Gluten }
+  - { id: eggs,      label: Eggs }
+  - { id: soy,       label: Soy }
+  - { id: shellfish, label: Shellfish }
+  - { id: fish,      label: Fish }
+  - { id: sesame,    label: Sesame }
+
+diets:
+  - { id: vegetarian, label: Vegetarian }
+  - { id: vegan,      label: Vegan }
+  - { id: halal,      label: Halal }
+  - { id: keto,       label: Keto / low-carb }
+
+# Pick exactly one. Sets the calorie target.
+weight_goals:
+  - { id: lose_weight,     label: Lose weight }
+  - { id: maintain_weight, label: Maintain weight }
+  - { id: gain_weight,     label: Gain weight }
+
+# Optional, any number. Adjust protein target and personal advice.
+extra_goals:
+  - { id: build_muscle,     label: Build muscle }
+  - { id: eat_healthier,    label: Eat healthier }
+  - { id: manage_condition, label: Manage a health condition }

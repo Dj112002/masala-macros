@@ -1,0 +1,42 @@
+{% set nav_items = [
+  ("pages.analyze", "Analyze a meal"),
+  ("pages.profile", "My profile"),
+  ("pages.about", "About"),
+] %}
+
+<header class="sticky top-0 z-30 border-b border-white/60 bg-white/70 backdrop-blur" x-data="navMenu">
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+    <a href="{{ url_for('pages.welcome') }}" class="flex min-h-11 items-center gap-2 font-semibold text-slate-900">
+      <span class="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white">
+        {% include "partials/icon_leaf.html" %}
+      </span>
+      <span class="text-base sm:text-lg">Nutrition Guide</span>
+    </a>
+
+    {# Desktop / iPad nav #}
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+      {% for endpoint, label in nav_items %}
+        <a href="{{ url_for(endpoint) }}"
+           class="nav-link {% if request.endpoint == endpoint %}nav-link-active{% endif %}"
+           {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    {# Mobile menu button #}
+    <button type="button" class="btn btn-secondary px-3 md:hidden"
+            @click="toggle()" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="Toggle menu">
+      <svg x-show="!open" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg x-show="open" x-cloak class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  {# Mobile nav panel #}
+  <nav id="mobile-nav" x-show="open" x-cloak @click.outside="close()" @keydown.escape.window="close()"
+       class="border-t border-slate-100 bg-white/95 px-4 pb-4 pt-2 md:hidden" aria-label="Main (mobile)">
+    {% for endpoint, label in nav_items %}
+      <a href="{{ url_for(endpoint) }}"
+         class="nav-link {% if request.endpoint == endpoint %}nav-link-active{% endif %}"
+         {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</header>

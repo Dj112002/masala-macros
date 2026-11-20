@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status }}{% endblock %}
+
+{% block content %}
+<div class="card mx-auto max-w-lg text-center">
+  <p class="text-sm font-semibold text-brand-700">Error {{ status }}</p>
+  <h1 class="mt-2 text-2xl font-bold text-slate-900">{{ message }}</h1>
+  <a href="{{ url_for('pages.welcome') }}" class="btn btn-primary mt-6">Back to home</a>
+</div>
+{% endblock %}

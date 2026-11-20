@@ -1,0 +1,39 @@
+# Defaults for profile calculations (Architecture §7). Adjust here, not in code.
+# Bump `version` whenever a number changes, so saved profiles get recalculated.
+version: 1
+
+# TDEE = BMR (Mifflin-St Jeor) × activity factor
+activity_factors:
+  sedentary: 1.2
+  light: 1.375
+  moderate: 1.55
+  active: 1.725
+  very_active: 1.9
+
+# Calorie change vs. TDEE for the ONE chosen weight goal.
+# Safety rules applied in code regardless of these values:
+#   - calorie target never below BMR
+#   - under 18, BMI < 18.5, or pregnant  →  no deficit (maintenance instead)
+weight_goal_calorie_pct:
+  lose_weight: -15
+  maintain_weight: 0
+  gain_weight: 10
+
+# Protein target in grams per kg of body weight.
+# The HIGHEST value among the user's weight goal and extra goals is used.
+protein_g_per_kg:
+  default: 0.8
+  lose_weight: 1.2
+  build_muscle: 1.6
+
+# Fat share of daily calories (guideline range 25–30%). Carbs = remaining calories.
+fat_pct_of_calories: 30
+
+fiber_g_per_1000_kcal: 14
+
+sodium_mg:
+  general: 2300
+  hypertension: 1500
+
+# Two web sources "agree" if they differ by at most this % (Architecture §5.2).
+source_agreement_threshold_pct: 15

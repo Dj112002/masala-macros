@@ -1,0 +1,11 @@
+<footer class="border-t border-white/60 bg-white/50">
+  <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+    <p><strong class="font-medium text-slate-600">Estimates only, not medical advice.</strong>
+      Talk to a doctor or registered dietitian about your health.</p>
+    <p class="flex shrink-0 items-center gap-3 whitespace-nowrap">
+      <a href="{{ url_for('pages.about') }}" class="underline-offset-4 hover:text-slate-700 hover:underline">About &amp; privacy</a>
+      <span aria-hidden="true">·</span>
+      <span>v{{ app_version }}</span>
+    </p>
+  </div>
+</footer>

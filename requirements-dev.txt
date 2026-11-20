@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+# Browser end-to-end tests. Uses your installed Google Chrome (no browser download).
+playwright==1.65.2

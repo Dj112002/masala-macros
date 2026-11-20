@@ -1,0 +1,19 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Tooling / build output
+bin/
+app/static/css/app.css
+
+# Local data
+instance/
+
+# OS / editor
+.DS_Store
+.vscode/

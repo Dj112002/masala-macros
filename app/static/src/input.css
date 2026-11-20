@@ -1,0 +1,55 @@
+/* Tailwind v4 entry point. Built by the standalone CLI (see Makefile: `make css`). */
+@import "tailwindcss" source(none);
+
+/* Only scan our own templates and JS for class names. */
+@source "../../templates";
+@source "../js";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Brand palette: change these to re-skin the app. */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-900: #064e3b;
+}
+
+/* Hide Alpine-controlled elements until Alpine initialises. */
+[x-cloak] {
+  display: none !important;
+}
+
+@layer components {
+  /* Soft, rounded card, as in sample_output.png */
+  .card {
+    @apply rounded-3xl border border-white/60 bg-white/80 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] backdrop-blur sm:p-8;
+  }
+
+  /* Buttons: min 44px tall for touch (iPad / mobile). Use as "btn btn-primary". */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-secondary {
+    @apply border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+  }
+
+  /* Square icon tile used for macros. */
+  .icon-tile {
+    @apply flex size-12 items-center justify-center rounded-2xl bg-white text-slate-800 shadow-sm ring-1 ring-slate-100;
+  }
+
+  /* Navigation links. Use as "nav-link" or "nav-link nav-link-active". */
+  .nav-link {
+    @apply flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900;
+  }
+  .nav-link-active {
+    @apply bg-white text-slate-900 shadow-sm;
+  }
+}

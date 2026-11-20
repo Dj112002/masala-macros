@@ -1,0 +1,10 @@
+# Price table for per-request cost tracking (OPS-3, Architecture §10).
+# TODO: fill in from the providers' current pricing pages before cost dashboards go live.
+# Left as null so we never log made-up costs; null = "unknown" in metrics.
+
+models:
+  gpt-6-luna:
+    input_per_1m_tokens_usd: null
+    output_per_1m_tokens_usd: null
+
+tavily_per_search_usd: null

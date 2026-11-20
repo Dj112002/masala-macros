@@ -1,0 +1,7 @@
+# Runtime dependencies (milestone 1). More are added per milestone.
+Flask==3.1.3
+gunicorn==27.0.1
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+PyYAML==6.0.3

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}About &amp; privacy{% endblock %}
+
+{% block content %}
+<article class="card mx-auto max-w-3xl space-y-8">
+  <header>
+    <h1 class="text-3xl font-bold text-slate-900">About Nutrition Guide</h1>
+    <p class="mt-2 text-slate-600">Snap your plate, know your nutrition.</p>
+  </header>
+
+  <section>
+    <h2 class="text-lg font-semibold text-slate-900">How it works</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-5 text-slate-600">
+      <li>An AI model looks at your photo and identifies each food and its approximate portion.</li>
+      <li>Nutrition values come from trusted sources, starting with the USDA FoodData Central database.
+        For dishes USDA doesn't cover well, we check well-known nutrition databases and official food tables.</li>
+      <li>When sources disagree, we show you a range instead of pretending to be exact.</li>
+      <li>You can correct any item or portion, and the numbers update instantly.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold text-slate-900">Your privacy</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-slate-600">
+      <li>Your profile (including any health conditions) is stored <strong>only in this browser</strong>.
+        You can delete it at any time from your profile page.</li>
+      <li>Meal photos are processed and then discarded. We don't store them.</li>
+      <li>We keep anonymous technical logs (speed, errors, costs) to improve the app. These never include your name, photos, or notes.</li>
+    </ul>
+  </section>
+
+  <section class="rounded-2xl bg-amber-50 p-5 text-amber-900 ring-1 ring-amber-100">
+    <h2 class="font-semibold">Important</h2>
+    <p class="mt-2 text-sm">
+      All values are <strong>estimates</strong>. Portion sizes from photos can be off by 20–30%, and hidden
+      ingredients like oil or sugar may not be visible. Nutrition Guide gives general information only. It is
+      not medical advice and doesn't diagnose or treat any condition. If you have a medical condition, allergy,
+      or are pregnant, please talk to a doctor or registered dietitian.
+    </p>
+  </section>
+</article>
+{% endblock %}

@@ -1,0 +1,57 @@
+# Trusted-source allowlist for web nutrition lookups (Requirements §9.2).
+# Web search results (OpenAI web search + Tavily) are only accepted from these domains.
+# Criteria: widely used, well regarded, preferably backed by lab-measured or official data.
+# User-generated food databases are intentionally excluded.
+#
+# type: official  = government / national food composition data
+#       database  = large curated nutrition database
+#       publisher = reputable health publisher (articles)
+
+sources:
+  - name: USDA FoodData Central
+    type: official
+    domains: [fdc.nal.usda.gov, nal.usda.gov, usda.gov]
+
+  - name: UK CoFID (McCance & Widdowson)
+    type: official
+    domains: [gov.uk]
+
+  - name: Indian Food Composition Tables (IFCT, NIN)
+    type: official
+    domains: [ifct2017.com, nin.res.in]
+
+  - name: Canadian Nutrient File
+    type: official
+    domains: [food-nutrition.canada.ca, canada.ca]
+
+  - name: AUSNUT / NUTTAB (FSANZ)
+    type: official
+    domains: [foodstandards.gov.au]
+
+  - name: Nutritionix
+    type: database
+    domains: [nutritionix.com]
+
+  - name: FatSecret
+    type: database
+    domains: [fatsecret.com]
+
+  - name: Cronometer
+    type: database
+    domains: [cronometer.com]
+
+  - name: Open Food Facts
+    type: database
+    domains: [openfoodfacts.org, world.openfoodfacts.org]
+
+  - name: Healthline
+    type: publisher
+    domains: [healthline.com]
+
+  - name: WebMD
+    type: publisher
+    domains: [webmd.com]
+
+  - name: Mayo Clinic
+    type: publisher
+    domains: [mayoclinic.org]

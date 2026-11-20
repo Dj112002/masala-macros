@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv/
+bin/
+instance/
+tests/
+**/__pycache__/
+.pytest_cache/
+.DS_Store
+.vscode/
+*.md
+*.png
+app/static/css/app.css

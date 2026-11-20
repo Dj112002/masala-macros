@@ -1,0 +1,86 @@
+{# Shared by the Review step and the saved-profile view. Needs Alpine state: form, result, fmt, label(), labels(). #}
+
+{# ---- Your numbers ---- #}
+<div x-show="result">
+  <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Your numbers</h3>
+  <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-100">
+      <p class="text-xs text-slate-500">BMI</p>
+      <p class="mt-1 text-xl font-semibold text-slate-900" x-text="result?.bmi"></p>
+      <p class="text-xs text-slate-500" x-text="result?.bmi_category || 'Adult categories don\'t apply under 18'"></p>
+    </div>
+    <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-100">
+      <p class="text-xs text-slate-500">BMR (at rest)</p>
+      <p class="mt-1 text-xl font-semibold text-slate-900" x-text="fmt(result?.bmr)"></p>
+      <p class="text-xs text-slate-500">kcal/day</p>
+    </div>
+    <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-100">
+      <p class="text-xs text-slate-500">Daily burn (TDEE)</p>
+      <p class="mt-1 text-xl font-semibold text-slate-900" x-text="fmt(result?.tdee)"></p>
+      <p class="text-xs text-slate-500">kcal/day</p>
+    </div>
+    <div class="rounded-2xl bg-brand-600 p-4 text-white">
+      <p class="text-xs text-brand-100">Your calorie target</p>
+      <p class="mt-1 text-xl font-semibold" x-text="fmt(result?.targets?.calories)"></p>
+      <p class="text-xs text-brand-100">kcal/day</p>
+    </div>
+  </div>
+
+  <h3 class="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Daily targets</h3>
+  <div class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
+    <template x-for="t in [
+        ['Protein', result?.targets?.protein_g, 'g'],
+        ['Carbs', result?.targets?.carbs_g, 'g'],
+        ['Fat', result?.targets?.fat_g, 'g'],
+        ['Fiber', result?.targets?.fiber_g, 'g'],
+        ['Sodium', result?.targets?.sodium_mg, 'mg'],
+      ]" :key="t[0]">
+      <div class="rounded-2xl bg-white p-3 text-center ring-1 ring-slate-100">
+        <p class="text-lg font-semibold text-slate-900"><span x-text="fmt(t[1])"></span><span class="ml-0.5 text-sm font-normal text-slate-500" x-text="t[2]"></span></p>
+        <p class="text-xs text-slate-500" x-text="t[0]"></p>
+      </div>
+    </template>
+  </div>
+
+  {# Safety notes from the calculator (under-18, underweight, pregnancy…) #}
+  <template x-if="result?.notes?.length">
+    <ul class="mt-4 space-y-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-100">
+      <template x-for="note in result.notes" :key="note">
+        <li x-text="note"></li>
+      </template>
+    </ul>
+  </template>
+
+  <details class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+    <summary class="min-h-8 cursor-pointer font-medium text-slate-700">What do these numbers mean?</summary>
+    <ul class="mt-3 list-disc space-y-2 pl-5">
+      <li><strong>BMI</strong> (Body Mass Index): weight compared to height. A rough screening number; it can't tell muscle from fat.</li>
+      <li><strong>BMR</strong> (Basal Metabolic Rate): calories your body burns at complete rest, just to keep you alive (breathing, heartbeat).</li>
+      <li><strong>TDEE</strong> (Total Daily Energy Expenditure): BMR plus everything you do in a day. Example: a BMR of 1,650 × 1.55 for "moderately active" ≈ 2,560 kcal.</li>
+      <li><strong>Calorie target</strong>: your TDEE adjusted for your weight goal (e.g. about 15% less to lose weight).</li>
+    </ul>
+  </details>
+</div>
+
+{# ---- Your details ---- #}
+<h3 class="mt-8 text-sm font-semibold uppercase tracking-wide text-slate-500">Your details</h3>
+<dl class="mt-3 divide-y divide-slate-100 rounded-2xl bg-white text-sm ring-1 ring-slate-100">
+  <template x-for="row in [
+      ['Name', form.name || '–'],
+      ['Age', form.age],
+      ['Sex', label('sexes', form.sex)],
+      ['Height', form.height_cm + ' cm'],
+      ['Weight', form.weight_kg + ' kg'],
+      ['Activity', label('activity_levels', form.activity_level)],
+      ['Health conditions', labels('conditions', form.conditions, form.conditions_other)],
+      ['Allergies', labels('allergies', form.allergies, form.allergies_other)],
+      ['Diet', labels('diets', form.diets)],
+      ['Weight goal', label('weight_goals', form.weight_goal)],
+      ['Also interested in', labels('extra_goals', form.extra_goals, form.goals_other)],
+    ]" :key="row[0]">
+    <div class="grid grid-cols-3 gap-4 px-4 py-3">
+      <dt class="text-slate-500" x-text="row[0]"></dt>
+      <dd class="col-span-2 text-slate-900" x-text="row[1]"></dd>
+    </div>
+  </template>
+</dl>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Analyze a meal{% endblock %}
+{% block page_scripts %}
+  <script defer src="{{ url_for('static', filename='js/analyze.js') }}?v={{ app_version }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl" x-data="analyzePage">
+
+  {# No profile yet: ask the user to create one first #}
+  <section x-show="ready && !profile" x-cloak class="card text-center">
+    <h1 class="text-2xl font-bold text-slate-900">Set up your profile first</h1>
+    <p class="mt-2 text-slate-600">We need a few details (like age and goals) to personalize your results. It takes about a minute.</p>
+    <a href="{{ url_for('pages.profile') }}" class="btn btn-primary mt-6">Set up my profile</a>
+  </section>
+
+  {# Has a profile #}
+  <section x-show="ready && profile" x-cloak class="space-y-6">
+    <div class="card">
+      <h1 class="text-2xl font-bold text-slate-900" x-text="greeting"></h1>
+      <p class="mt-2 text-slate-600">
+        Photo upload and analysis are coming in milestone 3. Images up to {{ max_upload_mb }} MB will be supported (JPG, PNG, HEIC, WEBP).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-slate-900">Your daily targets</h2>
+        <a href="{{ url_for('pages.profile') }}" class="text-sm font-medium text-brand-700 hover:underline">Edit profile</a>
+      </div>
+      <div class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <template x-for="t in [
+            ['Calories', profile?.computed?.targets?.calories, 'kcal'],
+            ['Protein', profile?.computed?.targets?.protein_g, 'g'],
+            ['Carbs', profile?.computed?.targets?.carbs_g, 'g'],
+            ['Fat', profile?.computed?.targets?.fat_g, 'g'],
+            ['Fiber', profile?.computed?.targets?.fiber_g, 'g'],
+            ['Sodium', profile?.computed?.targets?.sodium_mg, 'mg'],
+          ]" :key="t[0]">
+          <div class="rounded-2xl bg-white p-3 text-center ring-1 ring-slate-100">
+            <p class="font-semibold text-slate-900"><span x-text="fmt(t[1])"></span><span class="ml-0.5 text-xs font-normal text-slate-500" x-text="t[2]"></span></p>
+            <p class="text-xs text-slate-500" x-text="t[0]"></p>
+          </div>
+        </template>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
