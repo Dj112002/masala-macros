@@ -3,4 +3,4 @@
 # To try a new prompt: add prompts/<name>/v2.yaml, run the evals, then switch here.
 
 active:
-  food_recognition: v1
+  food_recognition: v2  # v2: one-person serving from shared dishes (A/B tested vs v1 on 2026-11-21)

@@ -9,7 +9,7 @@ CSS_OUT := app/static/css/app.css
 # 5000 is taken by AirPlay Receiver on macOS, so default to 5001.
 PORT    ?= 5001
 
-.PHONY: help setup css css-watch run test try-recognition docker-build docker-up docker-down clean
+.PHONY: help setup css css-watch run test try-recognition compare-prompts docker-build docker-up docker-down clean
 
 help:
 	@echo "make setup        Create venv, install deps, install Tailwind CLI, build CSS"
@@ -18,6 +18,7 @@ help:
 	@echo "make run          Start Flask dev server on http://127.0.0.1:$(PORT)"
 	@echo "make test         Run the test suite"
 	@echo "make try-recognition  Run REAL food recognition on evals/dataset photos (paid, ~$$0.0003/photo)"
+	@echo "make compare-prompts A=v1 B=v2  A/B test two prompt versions (paid)"
 	@echo "make docker-build Build the production Docker image"
 	@echo "make docker-up    Run the app in Docker on http://127.0.0.1:8000"
 	@echo "make docker-down  Stop the Docker app"
@@ -45,6 +46,10 @@ test:
 
 try-recognition:
 	$(PY) scripts/try_recognition.py
+
+# Usage: make compare-prompts A=v1 B=v2
+compare-prompts:
+	$(PY) scripts/compare_prompts.py $(A) $(B)
 
 docker-build:
 	docker compose build

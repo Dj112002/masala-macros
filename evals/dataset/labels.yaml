@@ -39,3 +39,36 @@ images:
       - { any_of: [aloo, potato], grams: null }
     optional: []
     must_not: []
+
+  - file: Pizza.jpg
+    cuisine: italian_indian_fusion
+    notes: Real phone photo in a restaurant. Whole veg pizza (paneer, capsicum, tomato, onion) on a serving board. File is AVIF despite .jpg name.
+    expected:
+      - { any_of: [pizza], grams: null }
+    optional: []
+    must_not: []
+
+  - file: Salad.jpg
+    cuisine: western
+    notes: Large serving bowl of garden salad; dressing jug and loose parsley beside it. File is WEBP despite .jpg name.
+    expected:
+      - { any_of: [salad, lettuce, greens], grams: null }
+    optional:
+      - { any_of: [crouton] }
+      - { any_of: [avocado] }
+      - { any_of: [tomato] }
+      - { any_of: [cucumber] }
+      - { any_of: [carrot] }
+      - { any_of: [onion] }
+      - { any_of: [parmesan, cheese] }
+      - { any_of: [dressing, vinaigrette] }
+    must_not: [parsley]
+
+  - file: Cheese_Sandwich.jpg
+    cuisine: western
+    notes: One grilled cheese sandwich cut in half; glass of water in the background.
+    expected:
+      - { any_of: [sandwich, grilled cheese], grams: null }
+    optional:
+      - { any_of: [water] }
+    must_not: []

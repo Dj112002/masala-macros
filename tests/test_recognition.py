@@ -20,9 +20,15 @@ def run(answer, comment=""):
 
 def test_active_prompt_loads_with_version_and_hash():
     assert PROMPT.name == "food_recognition"
-    assert PROMPT.version == "v1"
+    assert PROMPT.version == PROMPTS.active_version("food_recognition")
     assert len(PROMPT.content_hash) == 12
     assert PROMPT.params.reasoning_effort == "low"
+
+
+def test_every_prompt_version_loads():
+    """Old versions must stay loadable, so we can always compare against or roll back to them."""
+    for version in ("v1", "v2"):
+        assert PROMPTS.get("food_recognition", version).version == version
 
 
 def test_unknown_prompt_version_fails_clearly():
@@ -58,7 +64,7 @@ def test_good_answer_passes_through():
     out, _ = run(recognition())
     assert [i.name for i in out.result.items] == ["Rice", "Dal tadka"]
     assert out.dropped_items == 0
-    assert out.call.prompt_version == "v1"
+    assert out.call.prompt_version == PROMPT.version
 
 
 def test_not_food_raises():

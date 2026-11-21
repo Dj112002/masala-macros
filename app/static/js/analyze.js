@@ -71,9 +71,9 @@ document.addEventListener("alpine:init", () => {
     handleFile(file) {
       this.error = "";
       if (!file) return;
-      const isHeic = /\.(heic|heif)$/i.test(file.name);
+      const isHeic = /\.(heic|heif|avif)$/i.test(file.name);
       if (!file.type.startsWith("image/") && !isHeic) {
-        this.error = "That file isn't a photo. Please choose a JPG, PNG, HEIC or WEBP image.";
+        this.error = "That file isn't a photo. Please choose a JPG, PNG, HEIC, WEBP or AVIF image.";
         return;
       }
       if (file.size > this.maxMb * 1024 * 1024) {

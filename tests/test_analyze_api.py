@@ -32,7 +32,7 @@ def test_success_returns_items_and_debug_info():
     assert [i["id"] for i in body["items"]] == ["item1", "item2"]
     assert body["items"][0]["est_grams"] == 160
     assert body["analysis_id"] == resp.headers["X-Request-ID"]
-    assert body["debug"]["prompt"] == "food_recognition/v1"
+    assert body["debug"]["prompt"].startswith("food_recognition/v")
     assert body["debug"]["cost_usd"] == 0.00025
     assert "cooked in ghee" in llm.calls[0]["user_text"]
 

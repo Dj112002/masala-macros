@@ -21,6 +21,7 @@ While editing templates, run `make css-watch` in a second terminal so Tailwind r
 |---|---|
 | `make test` | Run the test suite (includes browser tests in `tests/e2e/` if Google Chrome is installed) |
 | `make try-recognition` | Run **real** food recognition on `evals/dataset/images/` and grade it (paid, ~$0.0003/photo) |
+| `make compare-prompts A=v1 B=v2` | A/B test two prompt versions on the eval photos (paid) |
 | `make css` | Build minified CSS once |
 | `make docker-up` | Build and run the production image on http://127.0.0.1:8000 (needs `SECRET_KEY` in `.env`) |
 | `make docker-down` | Stop it |

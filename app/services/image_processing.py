@@ -18,7 +18,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 pillow_heif.register_heif_opener()  # lets Pillow open HEIC/HEIF photos from iPhones/iPads
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF"}
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF", "AVIF"}  # AVIF: common for images saved from websites
 MIN_SIDE_PX = 64
 MAX_PIXELS = 60_000_000  # ~60 MP; protects against "decompression bomb" images
 JPEG_QUALITY = 85
@@ -55,10 +55,10 @@ def prepare_image(data: bytes, *, max_side: int) -> PreparedImage:
     except Image.DecompressionBombError as exc:
         raise ImageError("That image is too large to process. Please use a normal photo.", 413) from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
-        raise ImageError("That file isn't a supported image. Please upload a JPG, PNG, HEIC or WEBP photo.", 415) from exc
+        raise ImageError("That file isn't a supported image. Please upload a JPG, PNG, HEIC, WEBP or AVIF photo.", 415) from exc
 
     if fmt not in ALLOWED_FORMATS:
-        raise ImageError("That image type isn't supported. Please upload a JPG, PNG, HEIC or WEBP photo.", 415)
+        raise ImageError("That image type isn't supported. Please upload a JPG, PNG, HEIC, WEBP or AVIF photo.", 415)
 
     img = ImageOps.exif_transpose(img)  # apply the phone's rotation BEFORE we drop the EXIF data
     if min(img.size) < MIN_SIDE_PX:

@@ -32,6 +32,13 @@ def test_webp_supported():
     assert prepare_image(make_image_bytes(fmt="WEBP"), max_side=1024).original_format == "WEBP"
 
 
+def test_avif_supported():
+    """Images saved from websites are often AVIF, even when the file is named .jpg."""
+    p = prepare_image(make_image_bytes(fmt="AVIF"), max_side=1024)
+    assert p.original_format == "AVIF"
+    assert open_out(p).format == "JPEG"
+
+
 def test_exif_and_gps_are_removed():
     exif = Image.Exif()
     exif[0x010F] = "PhoneMaker"               # camera make
