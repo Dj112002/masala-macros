@@ -441,3 +441,68 @@ _New questions go here:_
 > _Free space for your ideas, links, references, and decisions._
 
 -
+
+---
+
+## 17. API Contracts (milestones 4–7)
+
+Shared Python types: `app/schemas/nutrition.py` (FoodNutrition, NutrientValue, SourceRef, LookupQuery, NUTRIENT_KEYS),
+`app/schemas/profile.py` (ProfilePayload), `app/schemas/personalization.py` (MealSummary, AllergenWarning, DietWarning,
+AdviceResult, PersonalizationResult). Portion math: `app/services/nutrition/math.py` (mirrored in `app/static/js/nutrition-math.js`).
+
+**NutrientValue JSON:** `{"value": 250.0, "min": 220.0, "max": 280.0}` (min == max when exact).
+Nutrient keys: `kcal, protein_g, carbs_g, fat_g` (always present) and optionally
+`fiber_g, sugar_g, sat_fat_g, sodium_mg, calcium_mg, iron_mg, potassium_mg, vitamin_c_mg`.
+
+**FoodNutrition JSON:**
+```json
+{"canonical_name": "Rice, white, long-grain, regular, enriched, cooked",
+ "per_100g": {"kcal": {"value": 130, "min": 130, "max": 130}, "protein_g": {"value": 2.69, "min": 2.69, "max": 2.69}},
+ "source_type": "usda | web | llm_estimate",
+ "sources": [{"name": "USDA FoodData Central", "url": "https://fdc.nal.usda.gov/food-details/168878/nutrients", "detail": "SR Legacy #168878"}],
+ "confidence": "high | medium | low", "fdc_id": 168878, "from_cache": false}
+```
+
+**ProfilePayload JSON** (sent by the browser; NEVER includes the nickname):
+`age, sex, height_cm, weight_kg, activity_level, weight_goal, extra_goals[], conditions[], conditions_other,
+allergies[], diets[], allergies_other, goals_other`. The server recomputes targets with `compute_profile()`.
+
+### POST /api/analyze (multipart/form-data)
+Fields: `image` (file, required), `comment` (text, optional), `profile` (JSON string of ProfilePayload, optional;
+without it there is no personalization). Response 200:
+```json
+{"analysis_id": "…", "dish_title": "…", "image_quality": "good|fair|poor", "assumptions": ["…"],
+ "items": [{"id": "item1", "name": "…", "usda_query": "…", "is_composite_dish": false, "est_grams": 180,
+            "household_unit": "…", "confidence": "high", "likely_eaten": true, "cooking_method": "boiled",
+            "nutrition": "<FoodNutrition JSON, or null if every lookup step failed>"}],
+ "totals": {"kcal": {"value": 417, "min": 417, "max": 417}},
+ "targets": {"calories": 2560, "protein_g": 56, "carbs_g": 392, "fat_g": 85, "fiber_g": 36, "sodium_mg": 2300},
+ "pct_of_daily": {"kcal": 16.3, "protein_g": 33.8, "carbs_g": 21.1, "fat_g": 1.4, "fiber_g": 36.7, "sodium_mg": 0.4},
+ "personalization": {"advice": {"line": "…", "answer": "… or null", "guardrail_triggers": []},
+                     "allergen_warnings": [{"allergen": "dairy", "label": "Dairy / lactose", "items": ["Raita"], "source": "rules"}],
+                     "diet_warnings": [{"diet": "vegan", "label": "Vegan", "items": ["Raita"], "reason": "Contains dairy"}]},
+ "disclaimer": "Estimates only, not medical advice.",
+ "debug": {"…": "only outside production"}}
+```
+- `totals` and `pct_of_daily` cover items with `likely_eaten: true` and non-null nutrition, at `est_grams`.
+- `targets`, `pct_of_daily`, `personalization` are `null` when no profile was sent.
+- `pct_of_daily` maps targets→nutrients: calories→kcal, protein_g, carbs_g, fat_g, fiber_g, sodium_mg (uses `value`).
+
+### POST /api/lookup (JSON) — rename or add an item
+Request `{"name": "paneer tikka", "usda_query": "optional", "is_composite_dish": null}` → 200 `{"nutrition": FoodNutrition | null}`.
+422 if `name` is empty or > 80 chars. Rate-limited (`LOOKUP_RATE_LIMIT`).
+
+### POST /api/advice (JSON) — refresh advice after edits
+Request:
+```json
+{"dish_title": "…", "question": "optional user note",
+ "items": [{"name": "Rice", "grams": 200, "per_100g": {"kcal": {"value": 130, "min": 130, "max": 130}}, "assumptions": []}],
+ "profile": "<ProfilePayload JSON>"}
+```
+Response 200: `{"personalization": PersonalizationResult, "totals": {…}, "pct_of_daily": {…}, "targets": {…}}`.
+Rate-limited (`ADVICE_RATE_LIMIT`). The browser calls it ~1.5 s after the user stops editing, skips it if totals
+changed < 5%, and at most 10 times per analysis.
+
+### POST /api/feedback (JSON) — user corrections (OPS-6)
+`{"analysis_id": "…", "events": [{"type": "rename|portion_change|add|remove|include|exclude", "item": "Rice",
+"before": "160", "after": "220"}]}` (max 50 events; before/after are strings or null) → 204. Stored in `feedback_events`.

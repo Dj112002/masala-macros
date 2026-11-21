@@ -52,8 +52,15 @@ class Settings(BaseSettings):
     image_max_side_px: int = Field(default=1024, ge=256, le=4096)  # photos are shrunk to this before the AI sees them
     analyze_rate_limit: str = "10 per minute;100 per day"  # per IP address (protects API costs)
     max_comment_chars: int = 300
+    lookup_rate_limit: str = "30 per minute;300 per day"   # /api/lookup (rename/add item)
+    advice_rate_limit: str = "20 per minute;300 per day"   # /api/advice (auto-refresh after edits)
+
+    # Nutrition lookup (milestones 4 + 6)
+    usda_api_base: str = "https://api.nal.usda.gov/fdc/v1"
+    web_search_enabled: bool = True   # trusted-website fallback for dishes USDA lacks
+    max_parallel_lookups: int = Field(default=6, ge=1, le=16)
     timeout_usda_s: float = 3.0
-    timeout_search_s: float = 8.0
+    timeout_search_s: float = 25.0  # web search + page reading is slow
     timeout_llm_s: float = 45.0  # vision + reasoning calls can take 5–20 s
 
     config_dir: Path = BASE_DIR / "config"

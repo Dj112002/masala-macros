@@ -1,0 +1,12 @@
+name: nutrition_estimate
+version: v1
+description: PLACEHOLDER, being written in milestone 4-7.
+changelog:
+  - "v1: placeholder"
+params:
+  reasoning_effort: low
+  max_output_tokens: 2000
+instructions: |
+  PLACEHOLDER
+user_template: |
+  $input

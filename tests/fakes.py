@@ -26,7 +26,14 @@ def recognition(items=None, is_food=True, title="Rice with dal", **kw) -> Recogn
 
 
 class FakeLLM:
-    """Records every call; returns `answer` or raises it if it's an exception."""
+    """Records every call and returns a canned answer.
+
+    `answer` can be:
+      - a single object/exception: returned/raised for every call
+      - a dict {SchemaClass: answer}: chosen by the schema requested (e.g. RecognitionResult vs AdviceOutput)
+      - a callable (prompt, schema, user_text) -> answer: for answers that depend on the input
+    Exceptions are raised instead of returned.
+    """
 
     model = "fake-model"
 
@@ -34,14 +41,20 @@ class FakeLLM:
         self.answer = answer
         self.calls: list[dict] = []
 
-    def parse(self, prompt, schema, *, user_text, image_jpeg, trace_id):
-        self.calls.append({"prompt": prompt, "user_text": user_text, "image_jpeg": image_jpeg, "trace_id": trace_id})
-        if isinstance(self.answer, Exception):
-            raise self.answer
+    def parse(self, prompt, schema, *, user_text, image_jpeg, trace_id, **kwargs):
+        self.calls.append({"prompt": prompt, "schema": schema, "user_text": user_text,
+                           "image_jpeg": image_jpeg, "trace_id": trace_id, **kwargs})
+        answer = self.answer
+        if isinstance(answer, dict):
+            answer = answer[schema]
+        elif callable(answer) and not isinstance(answer, Exception):
+            answer = answer(prompt, schema, user_text)
+        if isinstance(answer, Exception):
+            raise answer
         record = LLMCallRecord(trace_id=trace_id, prompt_name=prompt.name, prompt_version=prompt.version,
                                prompt_hash=prompt.content_hash, model=self.model, latency_ms=12,
                                input_tokens=1000, output_tokens=300, cost_usd=0.00025)
-        return self.answer, record
+        return answer, record
 
 
 def make_image_bytes(fmt="JPEG", size=(800, 600), color=(200, 150, 50), mode="RGB", **save_kw) -> bytes:

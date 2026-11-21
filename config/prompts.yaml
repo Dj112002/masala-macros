@@ -3,4 +3,8 @@
 # To try a new prompt: add prompts/<name>/v2.yaml, run the evals, then switch here.
 
 active:
-  food_recognition: v2  # v2: one-person serving from shared dishes (A/B tested vs v1 on 2026-11-21)
+  food_recognition: v2      # v2: one-person serving from shared dishes (A/B tested vs v1 on 2026-11-21)
+  usda_match: v1            # pick the right USDA entry from search results (milestone 4)
+  nutrition_extraction: v1  # read per-100 g values from a trusted web page (milestone 6)
+  nutrition_estimate: v1    # last-resort AI estimate, clearly labelled (milestone 6)
+  advice: v1                # one-line personal advice + answer to the user's question (milestone 7)
