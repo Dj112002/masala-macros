@@ -52,4 +52,14 @@
   .nav-link-active {
     @apply bg-white text-slate-900 shadow-sm;
   }
+
+  /* Square 44 px icon button (portion [−]/[+], rename, remove) on the results screen. */
+  .icon-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* Small pill label, e.g. the "USDA" / "AI estimate" source badge. Add colours per use. */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1;
+  }
 }

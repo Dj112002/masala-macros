@@ -1,0 +1,60 @@
+{# The rest of the result: more nutrients, assumptions, sources, disclaimer, developer info,
+   "Analyze another photo". Needs the analyzePage Alpine state. #}
+<div class="card !p-4 sm:!p-6">
+
+  {# ---- More nutrients (only nutrients known for EVERY counted item) ---- #}
+  <template x-if="moreNutrients.length">
+    <div class="mb-5 border-b border-slate-100 pb-4">
+      <button type="button" @click="moreOpen = !moreOpen" :aria-expanded="moreOpen.toString()" aria-controls="more-nutrients"
+              class="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+        <h3 class="font-semibold text-slate-900">More nutrients</h3>
+        <svg class="size-5 text-slate-500 transition-transform" :class="moreOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <dl id="more-nutrients" x-show="moreOpen" class="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+        <template x-for="k in moreNutrients" :key="k">
+          <div class="flex items-baseline justify-between gap-3 border-b border-slate-50 py-2" data-testid="more-nutrient">
+            <dt class="text-sm text-slate-600" x-text="label(k)"></dt>
+            <dd class="text-right text-sm font-semibold text-slate-900">
+              <span x-text="fmtNutrient(totals[k], k)"></span>
+              <span x-show="pct[k] != null" class="ml-1 text-xs font-medium text-brand-700"
+                    x-text="`${fmtPct(pct[k])} of daily limit`"></span>
+            </dd>
+          </div>
+        </template>
+      </dl>
+    </div>
+  </template>
+
+  {# ---- Assumptions ---- #}
+  <template x-if="result?.assumptions?.length">
+    <div>
+      <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">What we assumed</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
+        <template x-for="a in result.assumptions" :key="a"><li x-text="a"></li></template>
+      </ul>
+    </div>
+  </template>
+
+  {# ---- Sources + disclaimer ---- #}
+  <p x-show="sourceNames.length" class="mt-4 text-sm text-slate-600" data-testid="sources-summary">
+    <span class="font-medium text-slate-700">Sources:</span> <span x-text="sourceNames.join(' · ')"></span>
+  </p>
+  <p class="mt-2 text-sm text-slate-500" x-text="result?.disclaimer || 'Estimates only, not medical advice.'"></p>
+
+  {# ---- Developer info: only present outside production ---- #}
+  <template x-if="result?.debug">
+    <details class="mt-4 text-xs text-slate-500">
+      <summary class="flex min-h-11 cursor-pointer items-center">Developer info</summary>
+      <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+        <template x-for="[k, v] in Object.entries(result.debug)" :key="k">
+          <div class="min-w-0"><dt class="font-medium text-slate-600" x-text="k"></dt>
+            <dd class="break-words" x-text="v !== null && typeof v === 'object' ? JSON.stringify(v) : (v ?? '–')"></dd></div>
+        </template>
+      </dl>
+    </details>
+  </template>
+
+  <div class="mt-5 border-t border-slate-100 pt-5">
+    <button type="button" class="btn btn-primary w-full sm:w-auto" @click="startOver()">Analyze another photo</button>
+  </div>
+</div>

@@ -1,13 +1,21 @@
 # Price table for per-request cost tracking (OPS-3, Architecture §10).
-# Source: https://developers.openai.com/docs/models/gpt-6-luna (checked 2026-11-21).
-# Image tokens are included in input_tokens reported by the API.
 # null = unknown (cost is then logged as null, never guessed).
 
 models:
   gpt-6-luna:
+    # Source: https://developers.openai.com/docs/models/gpt-6-luna (checked 2026-11-21).
+    # Image tokens are included in input_tokens reported by the API.
     input_per_1m_tokens_usd: 0.10
     cached_input_per_1m_tokens_usd: 0.01
     output_per_1m_tokens_usd: 0.50   # includes hidden reasoning tokens
+    # Hosted web-search tool ("Web search (incl. images)": $10.00 / 1k calls).
+    # The pages the tool reads ("search content tokens") are billed on top as normal input
+    # tokens; they already show up in input_tokens, so cost_usd covers them.
+    # Source: https://developers.openai.com/api/docs/pricing (Tools table, checked 2026-11-22).
+    web_search_per_1k_calls_usd: 10.00
 
-# TODO (milestone 6): fill in from Tavily's pricing page.
-tavily_per_search_usd: null
+# Tavily: basic search = 1 API credit, advanced search = 2 credits.
+# Pay-as-you-go price: $0.008 per credit (monthly plans: $0.0075 to $0.005 per credit).
+# Source: https://docs.tavily.com/documentation/api-credits (checked 2026-11-22).
+tavily_basic_search_usd: 0.008
+tavily_advanced_search_usd: 0.016

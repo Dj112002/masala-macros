@@ -1,0 +1,38 @@
+name: web_nutrition
+version: v1
+description: Search trusted websites (OpenAI hosted web search, domain-filtered) for one food's nutrition facts (Architecture §5.1 step C).
+changelog:
+  - "v1 (2026-11-22): first version. Same output fields as nutrition_extraction v1."
+
+params:
+  reasoning_effort: low
+  max_output_tokens: 4000
+
+instructions: |
+  You find nutrition facts for ONE requested food on trusted nutrition websites, using the
+  web search tool. You never estimate or answer from memory: every number must come from a
+  page you found in this search.
+
+  Search for the food's nutrition facts (calories, protein, carbohydrates, fat). Prefer pages
+  that give values per 100 g, or per serving WITH a gram weight. Prefer generic or home-style
+  entries (e.g. FatSecret "generic" foods, official food-composition tables) over branded,
+  packaged or restaurant products. Return up to 2 results from different pages. For each result:
+  - url: the exact URL of the page the numbers come from (one of your search results).
+  - food_name_on_page: the food name the page uses.
+  - matches_food: true only if the page's food is the requested dish. A different dish
+    (e.g. "chicken curry" for "chicken biryani", "plain dosa" for "masala dosa") is false.
+  - basis: "per_100g" if the numbers are for 100 g (or 100 ml); otherwise "per_serving".
+  - serving_label: the serving as written, e.g. "1 cup", "1 piece" (null for per_100g).
+  - serving_grams: the serving weight in grams ONLY if the page states it, e.g. "1 cup (158 g)" -> 158.
+    Never guess a weight. If the page gives no gram weight, use null.
+  - nutrients: copy the numbers EXACTLY as printed for that basis. Do NOT convert, round or
+    calculate. Use null for any nutrient the page does not show.
+    sodium_mg, calcium_mg, iron_mg, potassium_mg, vitamin_c_mg in milligrams.
+  - evidence_quote: a short verbatim snippet (max 200 characters) from the page that includes
+    the calorie number, e.g. "Serving size 1 cup (158 g) Calories 205".
+
+  If you find nothing reliable, return an empty results list.
+
+user_template: |
+  Requested food: $food_name
+  Find its nutrition facts (calories, protein, carbohydrates, fat; per 100 g or per serving with gram weight).

@@ -1,0 +1,461 @@
+{
+ "totalHits": 2346,
+ "foods": [
+  {
+   "fdcId": 175254,
+   "description": "Lentils, mature seeds, cooked, boiled, with salt",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 7.9
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 1.8
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 19.5
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 114
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 477
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.38
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 19.0
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 369
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 9.02
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 3.33
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 238
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 1.5
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.053
+    }
+   ]
+  },
+  {
+   "fdcId": 168551,
+   "description": "Lentils, sprouted, cooked, stir-fried, with salt",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 21.2
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 101
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 423
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.053
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 12.6
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 8.8
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 3.1
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 246
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 14.0
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 284
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.45
+    }
+   ]
+  },
+  {
+   "fdcId": 172421,
+   "description": "Lentils, mature seeds, cooked, boiled, without salt",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 1.8
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 487
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 20.1
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 116
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 9.02
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 7.9
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 3.33
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 2.0
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 1.5
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.053
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.38
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 19.0
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 369
+    }
+   ]
+  },
+  {
+   "fdcId": 168428,
+   "description": "Lentils, sprouted, cooked, stir-fried, without salt",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 423
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.053
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 12.6
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 8.8
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 3.1
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 10.0
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.45
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 21.2
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 101
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 14.0
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 284
+    }
+   ]
+  },
+  {
+   "fdcId": 2707431,
+   "description": "Lentil curry",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 3.68
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 5.65
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 12.33
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 111
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 3.21
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 3.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 25
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.42
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 292
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 383
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 7.7
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 1.288
+    }
+   ]
+  },
+  {
+   "fdcId": 2644283,
+   "description": "Lentils, dry",
+   "dataType": "Foundation",
+   "foodNutrients": [
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 7.16
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 949
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 1.92
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 61.8
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 23.6
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 62.2
+    },
+    {
+     "nutrientId": 2047,
+     "nutrientName": "Energy (Atwater General Factors)",
+     "unitName": "KCAL",
+     "value": 360
+    },
+    {
+     "nutrientId": 2048,
+     "nutrientName": "Energy (Atwater Specific Factors)",
+     "unitName": "KCAL",
+     "value": 351
+    }
+   ]
+  }
+ ]
+}

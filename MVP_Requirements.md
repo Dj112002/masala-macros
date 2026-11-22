@@ -425,6 +425,8 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-21 | gpt-6-luna priced at $0.10 / $0.01 cached / $0.50 per 1M tokens (in / cached in / out); measured ~$0.0003 and ~4.5 s per photo |
 | 2026-11-21 | Background items (e.g. dessert on a side stand) are listed separately as "maybe not part of this meal"; decorations are not listed |
 | 2026-11-21 | Rate limit on /api/analyze: 10 per minute, 100 per day per IP |
+| 2026-11-22 | Milestones 4–7 built (USDA + AI matcher, trusted web search with ranges, results screen with editing, advice + allergen/diet warnings + guardrails); runs locally in Docker |
+| 2026-11-22 | Measured cost: ~$0.0004 per photo when foods are already saved; ~$0.03–0.04 extra per NEW mixed dish (web search). Tavily depth "advanced" (basic returned off-topic pages) |
 | 2026-11-21 | food_recognition **v2** active: estimate ONE person's serving from shared/serving dishes (A/B test: biryani 600–700 g → 350 g; other dishes unchanged; recall 100% both) |
 
 ### Still open

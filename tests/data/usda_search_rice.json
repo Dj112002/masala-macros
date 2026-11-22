@@ -1,0 +1,801 @@
+{
+ "totalHits": 3416,
+ "foods": [
+  {
+   "fdcId": 2708422,
+   "description": "Rice, white, cooked, glutinous",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.01
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.19
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 20.97
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 96
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 1
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 2
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 0.14
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 10
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 227
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.039
+    }
+   ]
+  },
+  {
+   "fdcId": 2710788,
+   "description": "Rice, white, cooked, as ingredient",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.54
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.37
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 28.98
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 130
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.04
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 4
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.25
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 28
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 3
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.065
+    }
+   ]
+  },
+  {
+   "fdcId": 2708404,
+   "description": "Rice, white, cooked, made with oil",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.6
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 3.12
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 27.19
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 151
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 10
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.16
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 34
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 238
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.455
+    }
+   ]
+  },
+  {
+   "fdcId": 2708408,
+   "description": "Rice, white, cooked, no added fat",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.67
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.28
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 27.99
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 129
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 10
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.19
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 35
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 245
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.077
+    }
+   ]
+  },
+  {
+   "fdcId": 2708403,
+   "description": "Rice, white, cooked, NS as to fat",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.67
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.28
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 27.99
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 129
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 10
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.19
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 35
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 244
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.077
+    }
+   ]
+  },
+  {
+   "fdcId": 2708406,
+   "description": "Rice, white, cooked, made with margarine",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.6
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 2.12
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 27.22
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 142
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 10
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.16
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 35
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 258
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.441
+    }
+   ]
+  },
+  {
+   "fdcId": 2708405,
+   "description": "Rice, white, cooked, made with butter",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.62
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 2.61
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 27.2
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 147
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.06
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.4
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 11
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 1.16
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 34
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 253
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 1.375
+    }
+   ]
+  },
+  {
+   "fdcId": 169711,
+   "description": "Rice, white, glutinous, unenriched, cooked",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.05
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.19
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 21.1
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 97.0
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 2.0
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 10.0
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.02
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 1.0
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 0.14
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 5.0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.039
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 406
+    }
+   ]
+  },
+  {
+   "fdcId": 2708428,
+   "description": "Rice, white and wild, cooked, fat added",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 2.17
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 2.14
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 20.62
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 112
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.13
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.5
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 11
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 0.98
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 41
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 510
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.412
+    }
+   ]
+  },
+  {
+   "fdcId": 2708426,
+   "description": "Rice, white and wild, cooked, no added fat",
+   "dataType": "Survey (FNDDS)",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 1.82
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.16
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 17.22
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 79
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.11
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.5
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 9
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 0.81
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 34
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 401
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.038
+    }
+   ]
+  }
+ ]
+}

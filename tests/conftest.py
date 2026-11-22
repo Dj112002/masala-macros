@@ -1,3 +1,5 @@
+import tempfile
+
 import pytest
 
 from app import create_app
@@ -6,7 +8,9 @@ from app.config import Settings
 
 def make_settings(**overrides) -> Settings:
     """Settings isolated from the developer's real .env and environment."""
-    base = {"app_env": "testing", "_env_file": None}
+    # Each test app gets its own throwaway SQLite file, never the real instance/ database.
+    base = {"app_env": "testing", "_env_file": None,
+            "database_url": f"sqlite:///{tempfile.mkdtemp(prefix='ng_test_')}/test.db"}
     base.update(overrides)
     return Settings(**base)
 

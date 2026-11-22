@@ -1,4 +1,12 @@
-"""Nutrition Guide: Flask application factory."""
+"""Nutrition Guide: Flask application factory.
+
+`create_app()` builds every service ONCE at startup and stores it in `app.extensions["ng"]`:
+
+    settings, domain (YAML config), prompts, llm, call_log,
+    db (SQLAlchemy sessions), nutrition (lookup chain), feedback, diet_rules, limiter
+
+Routes then use `current_app.extensions["ng"]["nutrition"]` etc. Tests pass fakes (e.g. `llm_client=FakeLLM(...)`).
+"""
 
 from __future__ import annotations
 
@@ -11,14 +19,25 @@ from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Settings, load_domain_config
+from app.db import init_db
 from app.errors import register_error_handlers
 from app.llm.client import CallLog, LLMClient, OpenAILLMClient
 from app.llm.prompts import PromptRegistry
 from app.security import apply_security_headers
+from app.services.allergens import load_diet_rules
+from app.services.feedback import FeedbackRepo
+from app.services.nutrition.estimate import estimate_with_llm
+from app.services.nutrition.food_table import FoodTable
+from app.services.nutrition.lookup import NutritionLookup
+from app.services.nutrition.matcher import UsdaMatcher
+from app.services.nutrition.reconcile import domain_names
+from app.services.nutrition.usda_client import UsdaClient
+from app.services.nutrition.web_search import WebNutritionFinder
 
 
-def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None) -> Flask:
-    """Build the app. Tests pass `llm_client` (a fake) so no real API calls are made."""
+def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None,
+               usda_client: UsdaClient | None = None, web_finder=None) -> Flask:
+    """Build the app. Tests pass fakes (`llm_client`, `usda_client`, `web_finder`) so no real API calls are made."""
     settings = settings or Settings()
 
     app = Flask(__name__, instance_relative_config=True)
@@ -34,9 +53,11 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
     _configure_logging(settings)
     domain = load_domain_config(settings.config_dir)
     prompts = PromptRegistry(settings.prompts_dir, settings.config_dir / "prompts.yaml")
+    testing = settings.app_env == "testing"
 
+    # --- LLM (OpenAI) -----------------------------------------------------------------------
+    call_log = CallLog(None if testing else settings.instance_dir / "llm_calls.jsonl")
     if llm_client is None and settings.openai_api_key is not None:
-        call_log = CallLog(None if settings.app_env == "testing" else settings.instance_dir / "llm_calls.jsonl")
         llm_client = OpenAILLMClient(
             api_key=settings.openai_api_key.get_secret_value(),
             model=settings.openai_model,
@@ -45,12 +66,45 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
             call_log=call_log,
         )
 
+    # --- Nutrition lookup chain: food table -> USDA -> trusted web -> AI estimate ----------
+    sessions = init_db(settings.database_url)
+    if usda_client is None and settings.usda_api_key is not None and not testing:
+        usda_client = UsdaClient(settings.usda_api_key.get_secret_value(), settings.usda_api_base,
+                                 settings.timeout_usda_s)
+    matcher = UsdaMatcher(llm_client, prompts.get("usda_match")) if llm_client else None
+
+    if web_finder is None and llm_client is not None and settings.web_search_enabled and not testing:
+        web_finder = WebNutritionFinder(
+            llm_client, prompts,
+            tavily_api_key=settings.tavily_api_key.get_secret_value() if settings.tavily_api_key else None,
+            trusted_domains=domain_names(domain.trusted_sources),
+            threshold_pct=domain.nutrition_defaults.source_agreement_threshold_pct,
+            timeout_s=settings.timeout_search_s,
+            tavily_search_depth="advanced",
+            tavily_price_usd=domain.pricing.tavily_advanced_search_usd,
+        ).find
+
+    estimator = None
+    if llm_client is not None:
+        estimate_prompt = prompts.get("nutrition_estimate")
+
+        def estimator(query, trace_id):  # last resort, clearly labelled "AI estimate"
+            return estimate_with_llm(query, llm=llm_client, prompt=estimate_prompt, trace_id=trace_id)
+
+    nutrition = NutritionLookup(FoodTable(sessions), usda_client, matcher, web_finder=web_finder,
+                                estimator=estimator, max_workers=settings.max_parallel_lookups)
+
     # Typed config + services, reachable via current_app.extensions["ng"].
     app.extensions["ng"] = {
         "settings": settings,
         "domain": domain,
         "prompts": prompts,
         "llm": llm_client,  # None = no API key configured; /api/analyze explains this
+        "call_log": call_log,
+        "db": sessions,
+        "nutrition": nutrition,
+        "feedback": FeedbackRepo(sessions),
+        "diet_rules": load_diet_rules(settings.config_dir / "diets.yaml"),
     }
 
     if settings.is_production:
@@ -80,10 +134,13 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp)
 
-    # Rate limit the paid endpoint per IP address. In-memory counters are per process:
-    # fine for one server; production with several workers should use Redis (milestone 9).
+    # Rate limits per IP on the endpoints that cost money. In-memory counters are per process:
+    # fine for one server; several workers or servers should share a Redis store.
     limiter = Limiter(get_remote_address, app=app, storage_uri="memory://", default_limits=[])
-    app.view_functions["api.analyze"] = limiter.limit(settings.analyze_rate_limit)(app.view_functions["api.analyze"])
+    for endpoint, limit in (("api.analyze", settings.analyze_rate_limit),
+                            ("api.lookup", settings.lookup_rate_limit),
+                            ("api.advice", settings.advice_rate_limit)):
+        app.view_functions[endpoint] = limiter.limit(limit)(app.view_functions[endpoint])
     app.extensions["ng"]["limiter"] = limiter
 
     register_error_handlers(app)
@@ -91,6 +148,8 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
 
 
 def _configure_logging(settings: Settings) -> None:
+    if settings.app_env == "testing":
+        return  # pytest manages log output itself (a handler set up here would point at a closed stream)
     logging.basicConfig(
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

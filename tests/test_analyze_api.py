@@ -32,8 +32,11 @@ def test_success_returns_items_and_debug_info():
     assert [i["id"] for i in body["items"]] == ["item1", "item2"]
     assert body["items"][0]["est_grams"] == 160
     assert body["analysis_id"] == resp.headers["X-Request-ID"]
-    assert body["debug"]["prompt"].startswith("food_recognition/v")
-    assert body["debug"]["cost_usd"] == 0.00025
+    assert body["debug"]["recognition_prompt"].startswith("food_recognition/v")
+    # Contract (Architecture §17): nutrition always present (null when not found); no profile -> no personalization
+    assert all("nutrition" in i for i in body["items"])
+    assert body["personalization"] is None and body["targets"] is None
+    assert body["disclaimer"] == "Estimates only, not medical advice."
     assert "cooked in ghee" in llm.calls[0]["user_text"]
 
 
@@ -106,7 +109,8 @@ def test_rate_limit_per_ip():
     resp = upload(client)
     assert resp.status_code == 429
     assert "Too many requests" in resp.get_json()["error"]["message"]
-    assert len(llm.calls) == 2  # the 3rd request never reached the paid API
+    recognitions = [c for c in llm.calls if c["prompt"].name == "food_recognition"]
+    assert len(recognitions) == 2  # the 3rd request never reached the paid API
 
 
 def test_other_endpoints_not_rate_limited():

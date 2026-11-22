@@ -28,6 +28,25 @@ While editing templates, run `make css-watch` in a second terminal so Tailwind r
 
 Health check: `GET /health`. In development it also shows which API keys are configured (never their values).
 
+## Run with Docker (production mode, locally)
+
+Needs Docker Desktop running and a `.env` with `SECRET_KEY` and the API keys.
+
+```bash
+make docker-up      # build + start in the background -> http://127.0.0.1:8000
+docker compose logs -f web   # watch the logs (Ctrl+C to stop watching)
+make docker-down    # stop
+```
+
+The container keeps its own food table (SQLite) in the `instance-data` Docker volume, separate from your local `instance/` folder.
+
+## What one analysis does (and costs)
+
+Photo → food recognition (gpt-6-luna, ~$0.0003) → for each food in parallel: saved food table (free) → USDA + AI matcher
+(~$0.0002) → trusted web search for mixed dishes (OpenAI web search + Tavily, **~$0.03–0.04 per new dish**) → AI estimate
+as a labelled last resort → totals → allergen/diet rules + one-line advice (~$0.0002).
+A photo of already-saved foods costs ~$0.0004 and takes ~7 s; a photo with new mixed dishes ~$0.04–0.08 and 12–25 s.
+
 ## Project layout
 
 ```
@@ -36,10 +55,17 @@ app/
   config.py        Settings (env vars) + validated YAML config loaders
   errors.py        JSON errors for /api/*, friendly HTML pages otherwise
   security.py      CSP and other security headers
-  routes/          pages.py (HTML), api.py (JSON)
+  routes/          pages.py (HTML), api.py (JSON: analyze, lookup, advice, feedback, profile/compute)
+  db.py, models.py SQLAlchemy (food_items, feedback_events)
+  llm/             OpenAI client wrapper (cost/latency log), versioned prompt registry
+  schemas/         shared data contracts (nutrition, profile, personalization, recognition)
+  services/        image_processing, recognition, profile_calc, allergens, personalization, guardrails, feedback
+  services/nutrition/  lookup chain: food_table, usda_client, matcher, web_search, validate, reconcile, estimate, math
   templates/       Jinja templates (base layout, partials, pages)
   static/          src/input.css (Tailwind source), js/, vendor/ (Alpine.js), img/
-config/            trusted_sources, nutrition_defaults, allergens, pricing (YAML)
+config/            trusted_sources, nutrition_defaults, allergens, diets, profile_options, prompts, pricing (YAML)
+prompts/           versioned LLM prompts (food_recognition, usda_match, web_nutrition, nutrition_extraction, nutrition_estimate, advice)
+evals/dataset/     answer key (labels.yaml) + test photos (images/ not committed)
 scripts/           install_tailwind.sh (checksum-verified Tailwind CLI download)
 tests/             pytest suite
 ```
@@ -59,9 +85,9 @@ tests/             pytest suite
 | 2 | Profile | ✅ Done |
 | 2.5 | Multiple profiles + switcher | ✅ Done |
 | 3 | Upload + recognition | ✅ Done |
-| 4 | USDA lookup + food table | ⏳ Next |
-| 5 | Results UI + edits | |
-| 6 | Web fallback | |
-| 7 | Personalization + guardrails | |
-| 8 | LLMOps | |
-| 9 | Deploy | |
+| 4 | USDA lookup + food table | ✅ Done |
+| 5 | Results UI + edits | ✅ Done |
+| 6 | Web fallback | ✅ Done |
+| 7 | Personalization + guardrails | ✅ Done |
+| 8 | LLMOps (Langfuse, evals, dashboards) | ⏳ Next |
+| 9 | Deploy (cloud) | Local Docker ✅; cloud hosting pending |

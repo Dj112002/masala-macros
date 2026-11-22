@@ -1,0 +1,54 @@
+{# Allergen alerts, diet warnings, the one-line advice and the answer to the user's question.
+   All of it comes from `personal` (the server's personalization), which is replaced after
+   edits by the automatic advice refresh. Needs the analyzePage Alpine state. #}
+<template x-if="personal">
+  <div class="space-y-3" data-testid="personal">
+
+    {# ---- Allergen alerts: prominent, red ---- #}
+    <template x-for="w in allergenWarnings" :key="w.allergen">
+      <div role="alert" data-testid="allergen-alert"
+           class="flex gap-3 rounded-3xl bg-red-50 p-4 text-red-900 ring-2 ring-red-200 sm:p-5">
+        <svg class="mt-0.5 size-6 shrink-0 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
+        <p>
+          <span class="font-bold">Allergen alert: <span x-text="w.label"></span></span>
+          <span class="block text-sm" x-show="w.items.length" x-text="`May be in: ${w.items.join(', ')}`"></span>
+        </p>
+      </div>
+    </template>
+
+    {# ---- Diet warnings: amber ---- #}
+    <template x-for="w in dietWarnings" :key="w.diet">
+      <div role="alert" data-testid="diet-warning"
+           class="flex gap-3 rounded-3xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200 sm:p-5">
+        <svg class="mt-0.5 size-6 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        <p>
+          <span class="font-semibold" x-text="`Not ${w.label.toLowerCase()}: ${w.reason}`"></span>
+          <span class="block text-sm" x-show="w.items.length" x-text="`In: ${w.items.join(', ')}`"></span>
+        </p>
+      </div>
+    </template>
+
+    {# ---- Advice + answer ---- #}
+    <div class="card !p-5 sm:!p-6" x-show="countedItems.length">
+      <p class="flex gap-3 text-slate-800" data-testid="advice">
+        <span aria-hidden="true">💡</span>
+        <span class="transition-opacity" :class="adviceUpdating && 'opacity-50'" x-text="personal.advice?.line"></span>
+      </p>
+      <p x-show="adviceUpdating" role="status" class="mt-2 flex items-center gap-2 pl-8 text-sm text-slate-500" data-testid="advice-updating">
+        <span class="size-3.5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600" aria-hidden="true"></span>
+        Updating advice…
+      </p>
+      <p x-show="adviceOutdated && !adviceUpdating" class="mt-2 pl-8 text-xs text-slate-500">
+        Advice isn't updated after many edits. Analyze the photo again for fresh advice.
+      </p>
+
+      <div x-show="personal.advice?.answer" class="mt-4 flex gap-3 border-t border-slate-100 pt-4" data-testid="answer">
+        <span aria-hidden="true">💬</span>
+        <div class="min-w-0">
+          <p class="text-sm text-slate-500" x-show="analyzedComment">Your note: <q x-text="analyzedComment"></q></p>
+          <p class="mt-1 text-slate-800" x-text="personal.advice?.answer"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

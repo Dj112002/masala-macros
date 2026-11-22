@@ -221,7 +221,7 @@ Stored under key `ng_profiles` as `{schema_version: 2, active_id, profiles: [ â€
 **Daily log (MVP+, FR-20):** also stored in localStorage, as a list of saved meals per date (dish title, items, totals). No server storage.
 
 ### 6.2 Server DB tables (SQLAlchemy: SQLite in dev)
-**`food_items`** (local food table)
+**`food_items`** (local food table; as built: columns `key, canonical_name, aliases, per_100g, source_type, sources {name,url,detail}, confidence, fdc_id, created_at, refreshed_at, hit_count`; mixed dishes are keyed by name, name without brackets, and `dish: <usda_query>`)
 | Field | Notes |
 |---|---|
 | id, canonical_name, aliases[] | |

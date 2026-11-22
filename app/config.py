@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     usda_api_base: str = "https://api.nal.usda.gov/fdc/v1"
     web_search_enabled: bool = True   # trusted-website fallback for dishes USDA lacks
     max_parallel_lookups: int = Field(default=6, ge=1, le=16)
-    timeout_usda_s: float = 3.0
+    timeout_usda_s: float = 8.0  # per network stage; uncached searches took up to ~5 s under parallel load
     timeout_search_s: float = 25.0  # web search + page reading is slow
     timeout_llm_s: float = 45.0  # vision + reasoning calls can take 5–20 s
 
@@ -160,6 +160,9 @@ class ModelPrice(BaseModel):
     input_per_1m_tokens_usd: float | None = None
     cached_input_per_1m_tokens_usd: float | None = None
     output_per_1m_tokens_usd: float | None = None
+    # Fee for the OpenAI hosted web-search tool, per 1,000 searches (milestone 6).
+    # The pages the tool reads are billed separately as normal input tokens.
+    web_search_per_1k_calls_usd: float | None = None
 
     def cost_usd(self, input_tokens: int, cached_tokens: int, output_tokens: int) -> float | None:
         """Cost of one call, or None if any needed price is unknown (never guess).
@@ -178,10 +181,23 @@ class ModelPrice(BaseModel):
                  + output_tokens * self.output_per_1m_tokens_usd)
         return round(total / 1_000_000, 8)
 
+    def web_search_cost_usd(self, calls: int) -> float | None:
+        """Tool fee for `calls` web searches, or None if the fee is unknown.
+
+        Example: 2 searches at $10.00 per 1,000 searches = 2 x $0.01 = $0.02
+        """
+        if calls <= 0:
+            return 0.0
+        if self.web_search_per_1k_calls_usd is None:
+            return None
+        return round(calls * self.web_search_per_1k_calls_usd / 1000, 8)
+
 
 class Pricing(BaseModel):
     models: dict[str, ModelPrice]
-    tavily_per_search_usd: float | None = None
+    # Tavily bills in "credits": a basic search uses 1 credit, an advanced search 2.
+    tavily_basic_search_usd: float | None = None
+    tavily_advanced_search_usd: float | None = None
 
 
 class DomainConfig(BaseModel):

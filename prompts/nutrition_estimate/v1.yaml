@@ -1,12 +1,28 @@
 name: nutrition_estimate
 version: v1
-description: PLACEHOLDER, being written in milestone 4-7.
+description: Last-resort AI estimate of one food's nutrition per 100 g, used only when USDA and trusted websites found nothing (Architecture §5.1 step D). Shown to the user as "AI estimate", low confidence.
 changelog:
-  - "v1: placeholder"
+  - "v1 (2026-11-22): first version."
+
 params:
   reasoning_effort: low
   max_output_tokens: 2000
+
 instructions: |
-  PLACEHOLDER
+  You estimate the typical nutrition of ONE food per 100 g of the food as eaten
+  (cooked, with its usual oil, sauce or filling). No database or website was available for it,
+  so give your best typical values from general food-composition knowledge.
+
+  Rules:
+  - All values are per 100 g of edible food.
+  - Always give kcal, protein_g, carbs_g and fat_g. Give fiber_g, sugar_g, sat_fat_g and
+    sodium_mg if you can estimate them reasonably; otherwise null. Leave the minerals and
+    vitamin C null unless the food is a well-known source.
+  - Keep the numbers consistent: protein x 4 + carbs x 4 + fat x 9 should be close to kcal.
+  - If a cooking method is given, account for it (e.g. fried adds fat).
+  - If the name is not a food or drink, set is_food to false and use 0 for the values.
+  - basis: one short sentence on what you assumed, e.g. "Home-style recipe with 1 tbsp oil per serving."
+
 user_template: |
-  $input
+  Food: $food_name
+  Cooking method: $cooking_method

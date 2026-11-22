@@ -1,16 +1,34 @@
-"""JSON API endpoints."""
+"""JSON API endpoints (contracts: Architecture.md §17).
+
+    GET  /health               is the app alive? (no external calls)
+    POST /api/profile/compute  BMI, BMR, daily targets (stateless)
+    POST /api/analyze          photo -> foods -> nutrition -> personal advice   (paid, rate-limited)
+    POST /api/lookup           nutrition for one food the user typed (rename/add item)
+    POST /api/advice           fresh advice + warnings after the user edits portions/items
+    POST /api/feedback         the user's corrections, stored anonymously (OPS-6)
+"""
 
 from __future__ import annotations
 
+import json
+import time
+
 from flask import Blueprint, current_app, g, jsonify, request
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.llm.client import LLMError
+from app.schemas.nutrition import NUTRIENT_KEYS, NutrientValue
+from app.schemas.profile import ProfilePayload
 from app.services.image_processing import ImageError, prepare_image
+from app.services.nutrition.lookup import NutritionLookup
+from app.services.nutrition.math import add_up, scale
+from app.services.personalization import build_meal_summary, meal_item, personalize
 from app.services.profile_calc import ProfileInput, compute_profile
 from app.services.recognition import NotFoodError, clean_comment, recognize_food
 
 bp = Blueprint("api", __name__)
+
+DISCLAIMER = "Estimates only, not medical advice."
 
 
 @bp.get("/health")
@@ -72,13 +90,15 @@ LLM_ERROR_RESPONSES = {
 
 @bp.post("/api/analyze")
 def analyze():
-    """Meal photo (+ optional note) -> detected foods with portion estimates.
+    """Meal photo (+ optional note, + optional profile) -> foods, nutrition and personal advice.
 
-    Expects multipart/form-data: `image` (file) and optional `comment` (text).
+    Steps: validate -> recognize foods (vision AI) -> look up nutrition for every food in parallel
+    -> add up the eaten portions -> (with a profile) targets, allergen/diet warnings and advice.
     The photo is processed in memory and never stored. Rate-limited per IP (see create_app).
     """
+    started = time.perf_counter()
     ng = current_app.extensions["ng"]
-    settings = ng["settings"]
+    settings, domain = ng["settings"], ng["domain"]
 
     upload = request.files.get("image")
     if upload is None or not upload.filename:
@@ -87,6 +107,17 @@ def analyze():
     comment_raw = request.form.get("comment", "")
     if len(comment_raw) > settings.max_comment_chars:
         return _error(400, f"Please keep the note under {settings.max_comment_chars} characters.", code="comment_too_long")
+
+    # Validate the profile BEFORE spending money on AI calls.
+    profile = None
+    if request.form.get("profile"):
+        try:
+            profile = _parse_profile(json.loads(request.form["profile"]))
+        except (json.JSONDecodeError, TypeError):
+            return _error(422, "The profile couldn't be read. Please re-save it on the Profiles page.", code="profile_invalid")
+        except ValidationError as exc:
+            return _error(422, "Some profile details need fixing. Please check the Profiles page.",
+                          code="profile_invalid", fields=_friendly_field_errors(exc))
 
     llm = ng["llm"]
     if llm is None:
@@ -97,40 +128,180 @@ def analyze():
     except ImageError as exc:
         return _error(exc.status, str(exc), code="bad_image")
 
-    prompt = ng["prompts"].get("food_recognition")
+    comment = clean_comment(comment_raw, settings.max_comment_chars)
     try:
-        outcome = recognize_food(image, clean_comment(comment_raw, settings.max_comment_chars),
-                                 llm=llm, prompt=prompt, trace_id=g.request_id)
+        outcome = recognize_food(image, comment, llm=llm, prompt=ng["prompts"].get("food_recognition"),
+                                 trace_id=g.request_id)
     except NotFoodError:
         return _error(422, "We couldn't spot any food in this photo. Try a clearer photo of your meal.", code="not_food")
     except LLMError as exc:
         current_app.logger.warning("LLM error during analysis (request_id=%s): %s", g.request_id, exc)
         status, message = LLM_ERROR_RESPONSES.get(exc.kind, (502, "Something went wrong analyzing the photo."))
         return _error(status, message, code=f"llm_{exc.kind}")
-
     result = outcome.result
+
+    # Nutrition for every detected food, in parallel. foods[i] belongs to result.items[i] (None = not found).
+    lookup_started = time.perf_counter()
+    foods = ng["nutrition"].lookup_many([NutritionLookup.query_from_item(i) for i in result.items],
+                                        trace_id=g.request_id)
+    lookup_ms = round((time.perf_counter() - lookup_started) * 1000)
+
+    eaten = [(item, food) for item, food in zip(result.items, foods) if item.likely_eaten]
+    totals = add_up(scale(food.per_100g, item.est_grams) for item, food in eaten if food is not None)
+
     body = {
         "analysis_id": g.request_id,
         "dish_title": result.dish_title,
         "image_quality": result.image_quality,
-        "items": [{"id": f"item{n}", **item.model_dump()} for n, item in enumerate(result.items, start=1)],
         "assumptions": result.assumptions,
+        "items": [{"id": f"item{n}", **item.model_dump(), "nutrition": food.model_dump() if food else None}
+                  for n, (item, food) in enumerate(zip(result.items, foods), start=1)],
+        "totals": _dump(totals),
+        "targets": None,
+        "pct_of_daily": None,
+        "personalization": None,
+        "disclaimer": DISCLAIMER,
     }
+
+    if profile is not None:
+        # Items without nutrition stay in the list (empty nutrients) so allergen checks still see them.
+        meal_items = [meal_item(item.name, item.est_grams, food.per_100g if food else {}, _item_notes(item))
+                      for item, food in eaten]
+        body.update(_personalize(profile, result.dish_title, meal_items, totals, comment,
+                                 meal_assumptions=result.assumptions,
+                                 usda_queries={item.name: item.usda_query for item, _ in eaten}))
+
     if not settings.is_production:
         call = outcome.call  # handy while developing; hidden from real users
+        sources = [f"{f.source_type}{' (saved)' if f.from_cache else ''}" if f else "not found" for f in foods]
         body["debug"] = {
-            "model": call.model, "prompt": f"{call.prompt_name}/{call.prompt_version}", "prompt_hash": call.prompt_hash,
-            "latency_ms": call.latency_ms, "input_tokens": call.input_tokens, "output_tokens": call.output_tokens,
-            "reasoning_tokens": call.reasoning_tokens, "cost_usd": call.cost_usd, "dropped_items": outcome.dropped_items,
-            "image_px": f"{image.width}x{image.height}", "original_kb": round(image.original_bytes / 1024),
-            "sent_kb": round(len(image.jpeg) / 1024),
+            "model": call.model, "recognition_prompt": f"{call.prompt_name}/{call.prompt_version}",
+            "recognition_ms": call.latency_ms, "lookup_ms": lookup_ms,
+            "total_ms": round((time.perf_counter() - started) * 1000),
+            "nutrition_sources": ", ".join(sources),
+            **_cost_summary(ng, g.request_id),
+            "image_px": f"{image.width}x{image.height}", "sent_kb": round(len(image.jpeg) / 1024),
         }
     return jsonify(body)
+
+
+@bp.post("/api/lookup")
+def lookup():
+    """Nutrition for one food the user typed (renamed or added item). Request/response: Architecture §17."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error(400, "Please send a JSON object.")
+    name = data.get("name")
+    usda_query = data.get("usda_query")
+    composite = data.get("is_composite_dish")
+    if not isinstance(name, str) or not (1 <= len(name.strip()) <= 80):
+        return _error(422, "Please enter a food name (up to 80 characters).", code="invalid_name")
+    if usda_query is not None and (not isinstance(usda_query, str) or len(usda_query) > 80):
+        return _error(422, "usda_query must be text up to 80 characters.", code="invalid_query")
+    if composite not in (None, True, False):
+        return _error(422, "is_composite_dish must be true, false or null.", code="invalid_flag")
+
+    food = current_app.extensions["ng"]["nutrition"].lookup_by_name(
+        name.strip(), usda_query=usda_query, is_composite_dish=composite, trace_id=g.request_id)
+    return jsonify({"nutrition": food.model_dump() if food else None})
+
+
+class AdviceItemIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    grams: float = Field(ge=0, le=3000)
+    per_100g: dict[str, NutrientValue] | None = None   # None = no nutrition found (still checked for allergens)
+    assumptions: list[str] = Field(default_factory=list, max_length=5)
+
+    @field_validator("per_100g")
+    @classmethod
+    def _known_keys(cls, value):
+        if value is not None and set(value) - set(NUTRIENT_KEYS):
+            raise ValueError(f"unknown nutrient keys: {sorted(set(value) - set(NUTRIENT_KEYS))}")
+        return value
+
+
+class AdviceRequest(BaseModel):
+    dish_title: str = Field(default="", max_length=120)
+    question: str | None = Field(default=None, max_length=1000)
+    items: list[AdviceItemIn] = Field(min_length=1, max_length=20)
+    profile: dict
+
+
+@bp.post("/api/advice")
+def advice():
+    """Fresh advice + allergen/diet warnings after the user edited the meal (called ~1.5 s after edits stop)."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error(400, "Please send a JSON object.")
+    try:
+        req = AdviceRequest.model_validate(data)
+        profile = _parse_profile(req.profile)
+    except ValidationError as exc:
+        return _error(422, "The advice request couldn't be read.", code="invalid_request",
+                      fields=_friendly_field_errors(exc))
+
+    settings = current_app.extensions["ng"]["settings"]
+    question = clean_comment(req.question, settings.max_comment_chars)
+    meal_items = [meal_item(i.name, i.grams, i.per_100g or {}, i.assumptions) for i in req.items]
+    totals = add_up(scale(i.per_100g, i.grams) for i in req.items if i.per_100g)
+    return jsonify(_personalize(profile, req.dish_title or "Your meal", meal_items, totals, question))
+
+
+@bp.post("/api/feedback")
+def feedback():
+    """Store the user's corrections (e.g. rice 160 g -> 220 g). Anonymous: no profile, photo or note."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error(400, "Please send a JSON object.")
+    try:
+        current_app.extensions["ng"]["feedback"].add_events(data.get("analysis_id"), data.get("events"))
+    except ValidationError as exc:
+        return _error(422, "The feedback couldn't be read.", code="invalid_feedback", fields=_friendly_field_errors(exc))
+    return "", 204
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _parse_profile(data) -> ProfilePayload:
+    """Validate the profile the browser sent (ids checked against config/profile_options.yaml)."""
+    domain = current_app.extensions["ng"]["domain"]
+    return ProfilePayload.model_validate(data, context={"options": domain.profile_options})
+
+
+def _personalize(profile: ProfilePayload, dish_title: str, meal_items, totals, question: str, *,
+                 meal_assumptions=(), usda_queries=None) -> dict:
+    """Targets, % of daily needs, allergen/diet warnings and the advice line, as response fields.
+
+    The server always recomputes targets from the profile; it never trusts numbers from the browser.
+    """
+    ng = current_app.extensions["ng"]
+    domain = ng["domain"]
+    targets = compute_profile(profile, domain.nutrition_defaults)
+    meal = build_meal_summary(dish_title, meal_items, totals, targets.targets, meal_assumptions)
+    result = personalize(meal, profile, targets, question, llm=ng["llm"], prompt=ng["prompts"].get("advice"),
+                         allergen_keywords=domain.allergens.allergens, diet_rules=ng["diet_rules"],
+                         options=domain.profile_options, trace_id=g.request_id, usda_queries=usda_queries)
+    return {"targets": targets.targets.model_dump(), "totals": _dump(totals),
+            "pct_of_daily": meal.pct_of_daily, "personalization": result.model_dump()}
+
+
+def _item_notes(item) -> list[str]:
+    # Same format the browser sends to /api/advice, so both paths give the advice step the same input.
+    return [f"Cooking method: {item.cooking_method}"] if item.cooking_method else []
+
+
+def _dump(nutrients: dict[str, NutrientValue]) -> dict:
+    return {key: value.model_dump() for key, value in nutrients.items()}
+
+
+def _cost_summary(ng, trace_id: str) -> dict:
+    """LLM calls and their cost for this request (Tavily searches are logged separately)."""
+    s = ng["call_log"].trace_summary(trace_id)
+    return {"llm_calls": s["llm_calls"], "llm_cost_usd": s["cost_usd"],
+            "llm_calls_by_prompt": ", ".join(f"{k}×{v}" for k, v in s["by_prompt"].items())}
 
 
 def _error(status: int, message: str, **extra):
@@ -146,7 +317,7 @@ def _friendly_field_errors(exc: ValidationError) -> dict[str, str]:
     """
     messages: dict[str, str] = {}
     for err in exc.errors():
-        field = str(err["loc"][0]) if err["loc"] else "_"
+        field = ".".join(str(p) for p in err["loc"]) if err["loc"] else "_"
         ctx = err.get("ctx") or {}
         kind = err["type"]
         if kind == "missing":

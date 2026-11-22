@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, render_template
 
+from app.schemas.nutrition import NUTRIENT_LABELS
+
 bp = Blueprint("pages", __name__)
 
 
@@ -20,7 +22,8 @@ def profile():
 
 @bp.get("/analyze")
 def analyze():
-    return render_template("pages/analyze.html")
+    # Nutrient names for the results screen, e.g. {"sat_fat_g": "Saturated fat"} (one source of truth).
+    return render_template("pages/analyze.html", nutrient_labels=NUTRIENT_LABELS)
 
 
 @bp.get("/about")

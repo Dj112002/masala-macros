@@ -8,6 +8,11 @@ Every call:
 
 Swapping models = change OPENAI_MODEL in .env. Swapping providers = add another class
 with the same `parse()` method.
+
+Hosted tools (milestone 6): `parse(..., tools=[{"type": "web_search", ...}])` lets the model
+search the web before answering. The record then also counts the searches (their fee is
+added to cost_usd) and lists the URLs the search tool returned (kept in memory for checks,
+NOT written to the log file because URLs can contain the user's food name).
 """
 
 from __future__ import annotations
@@ -17,7 +22,8 @@ import json
 import logging
 import threading
 import time
-from dataclasses import asdict, dataclass, field
+from collections import OrderedDict
+from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol, TypeVar
@@ -59,6 +65,14 @@ class LLMCallRecord:
     cost_usd: float | None = None
     provider_response_id: str | None = None
     timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    web_search_calls: int = 0  # searches made by the hosted web-search tool (each one has a fee)
+    # Every URL the web-search tool returned or opened. Used to check that a URL the model cites
+    # really came from the search. metadata={"log": False} keeps it OUT of the log file.
+    web_sources: list[str] = field(default_factory=list, metadata={"log": False})
+
+    def log_row(self) -> dict:
+        """The fields that go into the call log (everything except fields marked log=False)."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if f.metadata.get("log", True)}
 
 
 class CallLog:
@@ -69,9 +83,12 @@ class CallLog:
      "input_tokens": 1410, "output_tokens": 690, "cost_usd": 0.000486, ...}
     """
 
+    MAX_TRACES = 500  # how many recent requests we keep running totals for (memory stays small)
+
     def __init__(self, path: Path | None):
         self.path = path
         self._lock = threading.Lock()
+        self._per_trace: OrderedDict[str, dict] = OrderedDict()
         if path:
             path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -81,17 +98,44 @@ class CallLog:
             record.prompt_name, record.prompt_version, record.model, record.status, record.latency_ms,
             record.input_tokens, record.output_tokens, record.cost_usd, record.trace_id,
         )
-        if not self.path:
-            return
-        with self._lock, self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(asdict(record)) + "\n")
+        with self._lock:
+            self._add_to_trace(record)
+            if self.path:
+                with self.path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(record.log_row()) + "\n")
+
+    def _add_to_trace(self, record: LLMCallRecord) -> None:
+        totals = self._per_trace.setdefault(record.trace_id, {"llm_calls": 0, "cost_usd": 0.0, "cost_known": True,
+                                                              "by_prompt": {}})
+        self._per_trace.move_to_end(record.trace_id)
+        totals["llm_calls"] += 1
+        totals["by_prompt"][record.prompt_name] = totals["by_prompt"].get(record.prompt_name, 0) + 1
+        if record.cost_usd is None:
+            totals["cost_known"] = False
+        else:
+            totals["cost_usd"] += record.cost_usd
+        while len(self._per_trace) > self.MAX_TRACES:
+            self._per_trace.popitem(last=False)
+
+    def trace_summary(self, trace_id: str) -> dict:
+        """All LLM calls made for one request, e.g. one photo analysis:
+        {"llm_calls": 5, "cost_usd": 0.0121, "by_prompt": {"food_recognition": 1, "usda_match": 2, ...}}.
+        cost_usd is None if any call's price was unknown. Tavily searches are not LLM calls and are not included.
+        """
+        with self._lock:
+            t = self._per_trace.get(trace_id)
+            if t is None:
+                return {"llm_calls": 0, "cost_usd": 0.0, "by_prompt": {}}
+            return {"llm_calls": t["llm_calls"], "cost_usd": round(t["cost_usd"], 6) if t["cost_known"] else None,
+                    "by_prompt": dict(t["by_prompt"])}
 
 
 class LLMClient(Protocol):
     model: str
 
     def parse(self, prompt: Prompt, schema: type[T], *, user_text: str,
-              image_jpeg: bytes | None, trace_id: str) -> tuple[T, LLMCallRecord]: ...
+              image_jpeg: bytes | None, trace_id: str,
+              tools: list[dict] | None = None, include: list[str] | None = None) -> tuple[T, LLMCallRecord]: ...
 
 
 class OpenAILLMClient:
@@ -103,7 +147,15 @@ class OpenAILLMClient:
         self._client = openai.OpenAI(api_key=api_key, timeout=timeout_s, max_retries=max_retries)
 
     def parse(self, prompt: Prompt, schema: type[T], *, user_text: str,
-              image_jpeg: bytes | None, trace_id: str) -> tuple[T, LLMCallRecord]:
+              image_jpeg: bytes | None, trace_id: str,
+              tools: list[dict] | None = None, include: list[str] | None = None) -> tuple[T, LLMCallRecord]:
+        """Call the model and return (parsed answer, call record).
+
+        tools:   optional hosted tools, e.g. [{"type": "web_search",
+                 "filters": {"allowed_domains": ["fatsecret.com"]}}]
+        include: optional extra response fields, e.g. ["web_search_call.action.sources"]
+                 (needed to see every URL the search returned, not just the cited ones)
+        """
         record = LLMCallRecord(trace_id=trace_id, prompt_name=prompt.name, prompt_version=prompt.version,
                                prompt_hash=prompt.content_hash, model=self.model)
         content: list[dict] = [{"type": "input_text", "text": user_text}]
@@ -121,6 +173,10 @@ class OpenAILLMClient:
         }
         if prompt.params.reasoning_effort:
             kwargs["reasoning"] = {"effort": prompt.params.reasoning_effort}
+        if tools:
+            kwargs["tools"] = tools
+        if include:
+            kwargs["include"] = include
 
         start = time.perf_counter()
         try:
@@ -146,8 +202,13 @@ class OpenAILLMClient:
             record.output_tokens = usage.output_tokens or 0
             record.cached_tokens = getattr(usage.input_tokens_details, "cached_tokens", 0) or 0
             record.reasoning_tokens = getattr(usage.output_tokens_details, "reasoning_tokens", 0) or 0
+        record.web_search_calls, record.web_sources = _web_search_activity(response)
         if self._price is not None:
-            record.cost_usd = self._price.cost_usd(record.input_tokens, record.cached_tokens, record.output_tokens)
+            token_cost = self._price.cost_usd(record.input_tokens, record.cached_tokens, record.output_tokens)
+            tool_cost = self._price.web_search_cost_usd(record.web_search_calls)
+            # Unknown + anything = unknown: never log a cost that silently leaves out a fee.
+            if token_cost is not None and tool_cost is not None:
+                record.cost_usd = round(token_cost + tool_cost, 8)
 
         parsed = getattr(response, "output_parsed", None)
         if parsed is None:
@@ -164,3 +225,30 @@ class OpenAILLMClient:
         record.status = err.kind
         self._log.write(record)
         return err
+
+
+def _web_search_activity(response) -> tuple[int, list[str]]:
+    """Count billable web searches and collect every URL the search tool touched.
+
+    The response's `output` list holds one "web_search_call" item per tool action. An action is:
+      - "search":        a search query (this is what OpenAI bills as a tool call); with
+                         include=["web_search_call.action.sources"] it lists the result URLs
+      - "open_page":     the model opened one URL from the results
+      - "find_in_page":  the model searched inside an opened page
+    Example: 1 search returning 15 URLs + 1 open_page -> (1, [16 URLs]).
+    """
+    calls = 0
+    urls: list[str] = []
+    for item in getattr(response, "output", None) or []:
+        if getattr(item, "type", None) != "web_search_call":
+            continue
+        action = getattr(item, "action", None)
+        kind = getattr(action, "type", "search")
+        if kind == "search":
+            calls += 1
+            for source in getattr(action, "sources", None) or []:
+                if getattr(source, "url", None):
+                    urls.append(source.url)
+        elif getattr(action, "url", None):
+            urls.append(action.url)
+    return calls, list(dict.fromkeys(urls))  # de-duplicate, keep order

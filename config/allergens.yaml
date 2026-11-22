@@ -7,14 +7,15 @@
 allergens:
   nuts:
     [almond, badam, cashew, kaju, pistachio, pista, walnut, akhrot, hazelnut, pecan,
-     macadamia, brazil nut, pine nut, chilgoza, praline, marzipan, nougat, pesto,
+     macadamia, brazil nut, pine nut, chilgoza, praline, marzipan, nougat, pesto, nut, dry fruit,
      korma, baklava, frangipane, nutella, mixed nuts]
   peanuts:
     [peanut, groundnut, moongphali, satay, peanut butter, pad thai, gado gado, kung pao]
   dairy:
     [milk, cheese, paneer, butter, ghee, cream, malai, yogurt, yoghurt, dahi, curd,
      raita, lassi, kheer, kulfi, ice cream, whey, custard, mozzarella, khoya, mawa,
-     rasmalai, gulab jamun, labneh, tzatziki, alfredo, makhani]
+     rasmalai, gulab jamun, labneh, tzatziki, alfredo, makhani, buttermilk, chaas, chhaas,
+     shrikhand, rabri, barfi, burfi, cheesecake, latte, cappuccino, milkshake]
   gluten:
     [wheat, flour, maida, atta, roti, chapati, naan, paratha, puri, bread, bun, pasta,
      noodle, couscous, bulgur, barley, rye, semolina, suji, sooji, seitan, pizza,

@@ -9,3 +9,5 @@ pydantic==2.14.4
 pydantic-settings==2.16.3
 python-dotenv==1.2.4
 PyYAML==6.0.3
+SQLAlchemy==2.1.9
+tavily-python==0.8.5

@@ -1,0 +1,128 @@
+# Rule-based diet checks (Requirements FR-24, Architecture §9). Loaded by app/services/allergens.py.
+#
+# How it works:
+#   1. `keyword_groups` are lists of words/phrases. They are matched case-insensitively as WHOLE
+#      words/phrases (plurals allowed) against each item's name, search query and assumptions.
+#      So "egg" matches "Boiled eggs" but NOT "Eggplant"; "ham" does NOT match "hamburger".
+#   2. Each diet lists the groups it avoids, with the reason shown to the user.
+#      `maybe: true` marks a softer "may contain" rule. It is skipped for an item that already
+#      broke a definite rule of the same diet (no need to say "may contain meat" about "Chicken biryani").
+#      `unless: <group>` skips the rule when the item also mentions a word from that group
+#      (e.g. "may contain meat" is not shown for "Veg biryani").
+#   3. `max_meal_carbs_g` (keto) flags a meal whose total carbs are above the limit.
+#   4. `rewrite_before_matching` turns phrases that only LOOK like a problem into harmless text first,
+#      e.g. "coconut milk" is not dairy. (Only used for diets. Allergen checks never rewrite: caution first.)
+#
+# Diet ids must match config/profile_options.yaml -> diets.
+# Add regional words freely (South Asian terms are included). When in doubt, add the word.
+
+version: 1
+
+rewrite_before_matching:
+  coconut milk: coconut drink
+  coconut cream: coconut paste
+  almond milk: almond drink
+  soy milk: soy drink
+  soya milk: soy drink
+  oat milk: oat drink
+  rice milk: rice drink
+  cashew milk: cashew drink
+  peanut butter: peanut spread
+  almond butter: almond spread
+  nut butter: nut spread
+  cocoa butter: cocoa fat
+  apple butter: apple spread
+  vegan cheese: plant-based alternative
+  vegan butter: plant-based alternative
+  vegan mayo: plant-based alternative
+  vegan mayonnaise: plant-based alternative
+  egg-free: ""
+  egg free: ""
+  dairy-free: ""
+  meat-free: ""
+  goat cheese: cheese
+  goat's cheese: cheese
+  goat milk: milk
+
+keyword_groups:
+  meat:
+    [meat, chicken, murgh, murg, beef, mutton, lamb, goat, veal, pork, ham, bacon, sausage,
+     salami, pepperoni, chorizo, prosciutto, pancetta, turkey, duck, venison, steak, brisket,
+     ribs, liver, kaleji, keema, qeema, kheema, gosht, boti, nihari, paya, haleem, meatball,
+     hot dog, hamburger, cheeseburger, shawarma, gyro, jerky, nugget, lard, bone broth]
+  maybe_meat:
+    [biryani, pulao, kebab, kabab, kabob, seekh, burger, momo, dumpling, wonton, kofta,
+     korma, broth, pasanda, karahi, handi]
+  # Words that suggest a dish is the vegetarian version ("Veg biryani", "Paneer karahi").
+  # Used with `unless:` below so "may contain meat" isn't shown for them.
+  veg_hints:
+    [veg, vegetable, veggie, vegetarian, vegan, plant-based, paneer, aloo, chana, chickpea,
+     dal, daal, lentil, rajma, mushroom, tofu, soya chunk, jackfruit, kathal, egg, navratan]
+  fish_seafood:
+    [fish, machli, machhli, seafood, salmon, tuna, cod, sardine, anchovy, mackerel, tilapia,
+     pomfret, hilsa, rohu, trout, haddock, sea bass, basa, surmai, kingfish, shrimp, prawn,
+     jhinga, crab, lobster, crayfish, scallop, mussel, oyster, clam, squid, calamari, octopus,
+     sushi, sashimi, fish sauce, oyster sauce, worcestershire, dashi, bonito, caviar, roe, surimi]
+  eggs:
+    [egg, anda, omelette, omelet, frittata, quiche, mayonnaise, mayo, meringue, aioli,
+     carbonara, custard, shakshuka, egg bhurji]
+  dairy:
+    [milk, cheese, paneer, butter, ghee, cream, malai, yogurt, yoghurt, dahi, curd, raita,
+     lassi, kheer, kulfi, ice cream, whey, casein, custard, mozzarella, cheddar, parmesan,
+     feta, ricotta, mascarpone, khoya, mawa, rasmalai, ras malai, gulab jamun, rasgulla,
+     sandesh, burfi, barfi, peda, kalakand, shrikhand, labneh, tzatziki, alfredo, makhani,
+     chaas, buttermilk, milkshake, latte, cappuccino, chai, pizza, cheesecake, lactose]
+  maybe_dairy:
+    [korma, tikka masala, pasanda, kadhi, naan, biryani, halwa, paratha, kofta, nihari,
+     haleem, dal makhani, shahi]
+  baked:
+    [cake, cookie, biscuit, brownie, muffin, pastry, croissant, brioche, pancake, waffle,
+     doughnut, donut, cupcake, scone, pie, tart]
+  honey:
+    [honey]
+  gelatin:
+    [gelatin, gelatine, jelly, jello, marshmallow, gummy, gummies]
+  pork:
+    [pork, ham, bacon, lard, pancetta, prosciutto, chorizo, char siu, carnitas, pulled pork]
+  maybe_pork:
+    [sausage, salami, pepperoni, hot dog, frankfurter, bratwurst, spare ribs]
+  alcohol:
+    [alcohol, wine, beer, rum, vodka, whisky, whiskey, brandy, sake, mirin, sherry, liqueur,
+     cognac, gin, tequila, cider, champagne, prosecco, marsala, shaoxing, tiramisu,
+     beer-battered, vodka sauce]
+
+diets:
+  vegetarian:
+    label: Vegetarian
+    avoid:
+      - { group: meat,         reason: "Contains meat" }
+      - { group: fish_seafood, reason: "Contains fish or seafood" }
+      - { group: maybe_meat,   reason: "May contain meat (often made with meat)", maybe: true, unless: veg_hints }
+      - { group: gelatin,      reason: "May contain gelatin (usually made from animals)", maybe: true }
+      - { group: eggs,         reason: "Contains eggs (may not suit all vegetarians)" }
+
+  vegan:
+    label: Vegan
+    avoid:
+      - { group: meat,         reason: "Contains meat" }
+      - { group: fish_seafood, reason: "Contains fish or seafood" }
+      - { group: dairy,        reason: "Contains dairy" }
+      - { group: eggs,         reason: "Contains eggs" }
+      - { group: honey,        reason: "Contains honey" }
+      - { group: maybe_meat,   reason: "May contain meat (often made with meat)", maybe: true, unless: veg_hints }
+      - { group: maybe_dairy,  reason: "Often made with dairy (ghee, cream or yogurt)", maybe: true }
+      - { group: baked,        reason: "Baked goods often contain dairy or eggs", maybe: true }
+      - { group: gelatin,      reason: "May contain gelatin (made from animals)", maybe: true }
+
+  halal:
+    label: Halal
+    avoid:
+      - { group: pork,       reason: "Contains pork" }
+      - { group: alcohol,    reason: "May contain alcohol", maybe: true }
+      - { group: maybe_pork, reason: "May contain pork", maybe: true }
+      - { group: gelatin,    reason: "May contain gelatin (check that it is halal)", maybe: true }
+
+  keto:
+    label: Keto / low-carb
+    avoid: []
+    max_meal_carbs_g: 20

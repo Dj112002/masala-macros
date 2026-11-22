@@ -1,0 +1,158 @@
+{# Editable list of foods in the meal: portions, rename, remove, "maybe" items, add item.
+   Every control is a real button / input, at least 44 px tall for touch (iPad, phones).
+   Needs the analyzePage Alpine state. #}
+{% set input_cls = "block min-h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200" %}
+
+<div class="card !p-4 sm:!p-6" data-testid="items">
+  {# ---- Header (collapsible) ---- #}
+  <button type="button" @click="itemsOpen = !itemsOpen" :aria-expanded="itemsOpen.toString()" aria-controls="items-body"
+          class="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+    <h3 class="font-semibold text-slate-900">Items in this meal <span class="font-normal text-slate-500" x-text="`(${eatenItems.length})`"></span></h3>
+    <svg class="size-5 text-slate-500 transition-transform" :class="itemsOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+  </button>
+
+  <div id="items-body" x-show="itemsOpen">
+    {# ---- "I ate: ¼ · ½ · ¾ · All": fraction of the ORIGINAL estimate for every item ---- #}
+    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2" x-show="eatenItems.length">
+      <span class="text-sm font-medium text-slate-600">I ate:</span>
+      <div role="group" aria-label="How much of the meal did you eat?" class="inline-flex rounded-2xl bg-slate-100 p-1">
+        <template x-for="[f, text] in fractions" :key="text">
+          <button type="button" @click="applyFraction(f)" :aria-pressed="isFraction(f).toString()"
+                  :aria-label="f === 1 ? 'I ate all of it' : `I ate ${text}`"
+                  class="min-h-11 min-w-12 rounded-xl px-3 text-sm font-semibold transition"
+                  :class="isFraction(f) ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                  x-text="text"></button>
+        </template>
+      </div>
+    </div>
+
+    {# ---- Eaten items ---- #}
+    <ul class="mt-4 space-y-3">
+      <template x-for="item in eatenItems" :key="item.uid">
+        <li class="rounded-2xl bg-white p-3 ring-1 ring-slate-100 sm:p-4" data-testid="detected-item">
+
+          {# Name (or rename box) + calories #}
+          <div class="flex items-start justify-between gap-3" x-show="!item.editing">
+            <p class="min-w-0 font-semibold break-words text-slate-900">
+              <span x-text="item.name" data-testid="item-name"></span>
+              <span x-show="item.fromMaybe" class="ml-1 text-xs font-normal text-slate-500">(included)</span>
+            </p>
+            <p class="shrink-0 text-right font-semibold text-slate-900" data-testid="item-kcal"
+               x-show="item.nutrition && !item.looking" x-text="itemKcal(item)"></p>
+          </div>
+          <form x-show="item.editing" @submit.prevent="saveRename(item)" class="flex flex-col gap-2 sm:flex-row">
+            <input type="text" :id="`rename-${item.uid}`" x-model="item.draftName" :maxlength="nameMax" autocomplete="off"
+                   @keydown.escape.prevent="cancelRename(item)" aria-label="New name for this food" class="{{ input_cls }} sm:flex-1">
+            <div class="flex gap-2">
+              <button type="submit" class="btn btn-primary flex-1 sm:flex-none">Save</button>
+              <button type="button" class="btn btn-secondary flex-1 sm:flex-none" @click="cancelRename(item)">Cancel</button>
+            </div>
+          </form>
+
+          {# Status / nutrition details #}
+          <p x-show="item.looking" role="status" class="mt-1 flex items-center gap-2 text-sm text-slate-500">
+            <span class="size-3.5 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600" aria-hidden="true"></span>
+            Looking up…
+          </p>
+          <p x-show="!item.looking && !item.nutrition" class="mt-1 text-sm text-amber-800" data-testid="not-found">
+            Nutrition not found, so it isn't counted. Try a more common name with ✎.
+          </p>
+          <p x-show="item.error" x-text="item.error" class="mt-1 text-sm text-red-700"></p>
+
+          <template x-if="item.nutrition && !item.looking">
+            <div>
+              <p class="mt-1 text-sm text-slate-600" x-text="macroLine(item)" data-testid="macro-line"></p>
+              <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span class="badge" :class="sourceBadge(item).cls" x-text="sourceBadge(item).text"
+                      :title="item.nutrition.source_type === 'llm_estimate' ? 'No database or trusted website had this food, so the AI estimated it' : ''"
+                      data-testid="source-badge"></span>
+                <span x-show="itemHasRange(item)" class="text-slate-500" data-testid="range-note">Sources differ, range shown</span>
+                <template x-for="(s, n) in sourceLinks(item)" :key="n">
+                  <a :href="s.url" target="_blank" rel="noopener noreferrer" :title="s.detail || s.name"
+                     class="inline-flex min-h-6 items-center text-brand-700 underline-offset-2 hover:underline">
+                    <span x-text="s.name"></span><span aria-hidden="true">&nbsp;↗</span>
+                  </a>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          {# Controls: portion stepper + typed grams, rename, remove #}
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="icon-btn" @click="stepGrams(item, -1)" :disabled="item.grams <= minGrams"
+                      :aria-label="`Less ${item.name}`">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+              </button>
+              <label class="flex items-center gap-1">
+                <input type="number" min="1" max="5000" step="1" inputmode="decimal" :value="item.gramsInput"
+                       @input="onGramsInput(item, $event.target.value)" @blur="onGramsBlur(item)"
+                       :aria-label="`Grams of ${item.name}`" data-testid="grams-input"
+                       class="h-11 w-20 rounded-xl border border-slate-200 bg-white px-2 text-center text-base font-medium focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200">
+                <span class="text-sm text-slate-500">g</span>
+              </label>
+              <button type="button" class="icon-btn" @click="stepGrams(item, 1)" :aria-label="`More ${item.name}`">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="icon-btn" @click="startRename(item)" :disabled="item.looking" :aria-label="`Rename ${item.name}`" title="Rename">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>
+              </button>
+              <button type="button" class="icon-btn hover:!border-red-200 hover:!text-red-700" @click="removeItem(item)" :aria-label="`Remove ${item.name}`" title="Remove">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+          </div>
+          <p x-show="item.householdUnit" class="mt-2 text-xs text-slate-400"
+             x-text="`Photo estimate: ${fmt(item.estGrams)} g (${item.householdUnit})`"></p>
+        </li>
+      </template>
+    </ul>
+    <p x-show="!eatenItems.length" class="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+      No items left. Add what you ate below.
+    </p>
+
+    {# ---- Add item ---- #}
+    <div class="mt-4">
+      <button type="button" x-show="!addOpen" class="btn btn-secondary w-full sm:w-auto" @click="openAdd()">+ Add item</button>
+      <form x-show="addOpen" @submit.prevent="addItem()" class="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100 sm:p-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label class="block sm:flex-1">
+            <span class="text-sm font-medium text-slate-700">Food name</span>
+            <input type="text" id="add-name" x-model="newItem.name" :maxlength="nameMax" autocomplete="off"
+                   placeholder="e.g. raita" class="{{ input_cls }} mt-1.5">
+          </label>
+          <label class="block sm:w-28">
+            <span class="text-sm font-medium text-slate-700">Grams</span>
+            <input type="number" x-model="newItem.grams" min="1" max="5000" step="1" inputmode="decimal" class="{{ input_cls }} mt-1.5">
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary flex-1 sm:flex-none">Add</button>
+            <button type="button" class="btn btn-secondary flex-1 sm:flex-none" @click="addOpen = false">Cancel</button>
+          </div>
+        </div>
+        <p x-show="addError" x-text="addError" role="alert" class="mt-2 text-sm text-red-700"></p>
+      </form>
+    </div>
+
+    {# ---- "Maybe" items: not counted unless included ---- #}
+    <template x-if="maybeItems.length">
+      <div class="mt-6 border-t border-slate-100 pt-4">
+        <h4 class="text-sm font-semibold text-slate-700">Maybe not part of this meal</h4>
+        <p class="text-xs text-slate-500">Seen in the photo but not counted. Include anything you ate.</p>
+        <ul class="mt-2 divide-y divide-slate-100">
+          <template x-for="item in maybeItems" :key="item.uid">
+            <li class="flex items-center justify-between gap-3 py-2" data-testid="maybe-item">
+              <div class="min-w-0">
+                <p class="font-medium break-words text-slate-800" x-text="item.name"></p>
+                <p class="text-sm text-slate-500" x-text="`~${fmt(item.grams)} g` + (item.nutrition ? ` · ${itemKcal(item)}` : '')"></p>
+              </div>
+              <button type="button" class="btn btn-secondary shrink-0" @click="includeItem(item)" :aria-label="`Include ${item.name}`">Include</button>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </template>
+  </div>
+</div>

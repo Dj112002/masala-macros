@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Analyze a meal{% endblock %}
 {% block page_scripts %}
+  <script defer src="{{ url_for('static', filename='js/nutrition-math.js') }}?v={{ app_version }}"></script>
   <script defer src="{{ url_for('static', filename='js/analyze.js') }}?v={{ app_version }}"></script>
 {% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-5xl" x-data="analyzePage" data-max-mb="{{ max_upload_mb }}" data-max-comment="{{ max_comment_chars }}">
+<div class="mx-auto max-w-5xl" x-data="analyzePage" data-max-mb="{{ max_upload_mb }}" data-max-comment="{{ max_comment_chars }}"
+     data-labels='{{ nutrient_labels | tojson }}'>
 
   {# ===================== No profile yet ===================== #}
   <section x-show="ready && !profile" x-cloak class="card mx-auto max-w-2xl text-center">
@@ -78,98 +80,44 @@
       <p x-show="error" x-text="error" x-cloak role="alert" class="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700"></p>
     </section>
 
-    {# ===================== Result ===================== #}
-    <section x-show="stage === 'result'" x-cloak class="grid gap-6 lg:grid-cols-5" data-testid="result">
+    {# ===================== Result =====================
+       Desktop / iPad landscape (lg, >= 1024 px): photo left, details right.
+       iPad portrait / mobile: one centered column, photo on top. #}
+    <section x-show="stage === 'result'" x-cloak data-testid="result"
+             class="mx-auto grid max-w-2xl gap-6 lg:max-w-none lg:grid-cols-5 lg:items-start">
       {# Photo #}
-      <div class="lg:col-span-2">
-        <div class="card !p-3 lg:sticky lg:top-24">
-          <img x-show="previewUrl && !previewFailed" :src="previewUrl" alt="Your meal photo" class="w-full rounded-2xl object-cover">
+      <div class="lg:sticky lg:top-24 lg:col-span-2">
+        <div class="card !p-3">
+          <img x-show="previewUrl && !previewFailed" :src="previewUrl" alt="Your meal photo"
+               class="max-h-60 w-full rounded-2xl object-cover sm:max-h-80 lg:max-h-none">
           <div x-show="previewFailed" class="flex h-48 items-center justify-center text-sm text-slate-500" x-text="file?.name"></div>
         </div>
       </div>
 
       {# Details #}
-      <div class="card lg:col-span-3">
-        <p class="text-sm font-medium text-brand-700" x-text="analyzedFor && analyzedFor.toLowerCase() !== 'me' ? `Analyzed for ${analyzedFor}` : 'Your meal'"></p>
-        <h2 x-ref="resultHeading" tabindex="-1" class="mt-1 text-2xl font-bold text-slate-900 focus:outline-none" x-text="result?.dish_title"></h2>
-
-        <p x-show="result?.image_quality !== 'good'" class="mt-3 rounded-2xl bg-amber-50 px-4 py-2 text-sm text-amber-900">
-          The photo is a bit unclear, so these results may be less accurate. A brighter photo from above helps.
-        </p>
-
-        <h3 class="mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Foods detected</h3>
-        <ul class="mt-3 divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-100">
-          <template x-for="item in eatenItems" :key="item.id">
-            <li class="flex items-start justify-between gap-4 px-4 py-3" data-testid="detected-item">
-              <div class="min-w-0">
-                <p class="font-medium text-slate-900" x-text="item.name"></p>
-                <p class="text-sm text-slate-500" x-text="item.household_unit"></p>
-              </div>
-              <div class="flex shrink-0 flex-col items-end gap-1">
-                <span class="font-semibold text-slate-900" x-text="`~${fmt(item.est_grams)} g`"></span>
-                <span class="rounded-full px-2 py-0.5 text-xs font-medium ring-1" :class="confidenceClass(item.confidence)"
-                      x-text="`${item.confidence} confidence`"></span>
-              </div>
-            </li>
-          </template>
-        </ul>
-
-        <template x-if="maybeItems.length">
-          <div class="mt-4">
-            <h3 class="text-sm font-semibold text-slate-700">Also in the photo (maybe not part of this meal)</h3>
-            <ul class="mt-2 space-y-1 text-sm text-slate-500">
-              <template x-for="item in maybeItems" :key="item.id">
-                <li data-testid="maybe-item"><span x-text="item.name"></span> · <span x-text="`~${fmt(item.est_grams)} g`"></span></li>
-              </template>
-            </ul>
-          </div>
-        </template>
-
-        <template x-if="result?.assumptions?.length">
-          <div class="mt-6">
-            <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">What we assumed</h3>
-            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
-              <template x-for="a in result.assumptions" :key="a"><li x-text="a"></li></template>
-            </ul>
-          </div>
-        </template>
-
-        <div class="mt-6 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-          Portions are estimates from the photo. Nutrition values (calories, protein, carbs…) and editing are coming next.
-        </div>
-
-        {# Developer info: only present outside production #}
-        <template x-if="result?.debug">
-          <details class="mt-4 text-xs text-slate-500">
-            <summary class="cursor-pointer">Developer info</summary>
-            <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-              <template x-for="[k, v] in Object.entries(result.debug)" :key="k">
-                <div><dt class="font-medium text-slate-600" x-text="k"></dt><dd x-text="v ?? '–'"></dd></div>
-              </template>
-            </dl>
-          </details>
-        </template>
-
-        <div class="mt-6 border-t border-slate-100 pt-5">
-          <button type="button" class="btn btn-primary" @click="startOver()">Analyze another photo</button>
-        </div>
+      <div class="min-w-0 space-y-6 lg:col-span-3">
+        {% include "partials/result_summary.html" %}
+        {% include "partials/result_advice.html" %}
+        {% include "partials/result_items.html" %}
+        {% include "partials/result_details.html" %}
       </div>
     </section>
 
-    {# ===================== Daily targets ===================== #}
-    <section class="card mx-auto max-w-2xl" :class="stage === 'result' && '!max-w-none'">
+    {# ===================== Daily targets =====================
+       Before analyzing: the active person. On the result: the person the meal was analyzed for. #}
+    <section class="card mx-auto max-w-2xl" :class="stage === 'result' && 'lg:!max-w-none'">
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold text-slate-900" x-text="isSelf ? 'Your daily targets' : `${profile?.name}'s daily targets`"></h2>
+        <h2 class="font-semibold text-slate-900" x-text="targetsHeading"></h2>
         <a href="{{ url_for('pages.profile') }}" class="text-sm font-medium text-brand-700 hover:underline">Profiles</a>
       </div>
       <div class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
         <template x-for="t in [
-            ['Calories', profile?.computed?.targets?.calories, 'kcal'],
-            ['Protein', profile?.computed?.targets?.protein_g, 'g'],
-            ['Carbs', profile?.computed?.targets?.carbs_g, 'g'],
-            ['Fat', profile?.computed?.targets?.fat_g, 'g'],
-            ['Fiber', profile?.computed?.targets?.fiber_g, 'g'],
-            ['Sodium', profile?.computed?.targets?.sodium_mg, 'mg'],
+            ['Calories', shownTargets?.calories, 'kcal'],
+            ['Protein', shownTargets?.protein_g, 'g'],
+            ['Carbs', shownTargets?.carbs_g, 'g'],
+            ['Fat', shownTargets?.fat_g, 'g'],
+            ['Fiber', shownTargets?.fiber_g, 'g'],
+            ['Sodium', shownTargets?.sodium_mg, 'mg'],
           ]" :key="t[0]">
           <div class="rounded-2xl bg-white p-3 text-center ring-1 ring-slate-100">
             <p class="font-semibold text-slate-900"><span x-text="fmt(t[1])"></span><span class="ml-0.5 text-xs font-normal text-slate-500" x-text="t[2]"></span></p>
