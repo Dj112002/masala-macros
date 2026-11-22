@@ -77,6 +77,7 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
         web_finder = WebNutritionFinder(
             llm_client, prompts,
             tavily_api_key=settings.tavily_api_key.get_secret_value() if settings.tavily_api_key else None,
+            use_tavily=settings.web_search_use_tavily,
             trusted_domains=domain_names(domain.trusted_sources),
             threshold_pct=domain.nutrition_defaults.source_agreement_threshold_pct,
             timeout_s=settings.timeout_search_s,

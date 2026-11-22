@@ -14,6 +14,8 @@ Rules:
 - Web entries older than WEB_MAX_AGE (90 days) count as a miss, so they get looked up again.
 - AI estimates (source_type "llm_estimate") are NEVER stored: they're guesses, and we want a
   real source to be tried again next time.
+- Failed searches ("USDA/web had nothing for veg pizza") are remembered for MISS_TTL (24 h) with
+  remember_miss()/recent_miss(), so we don't pay for the same failed web search on every photo.
 """
 
 from __future__ import annotations
@@ -27,12 +29,13 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.models import FoodItem, utcnow
+from app.models import FoodItem, LookupMiss, utcnow
 from app.schemas.nutrition import FoodNutrition
 
 log = logging.getLogger(__name__)
 
 WEB_MAX_AGE = timedelta(days=90)
+MISS_TTL = timedelta(hours=24)
 MAX_KEY_CHARS = 200  # matches the column size in app/models.py
 
 # Anything that is not a letter, digit or whitespace counts as punctuation.
@@ -91,6 +94,32 @@ class FoodTable:
                 fdc_id=row.fdc_id,
                 from_cache=True,
             )
+
+    def remember_miss(self, keys: list[str], step: str) -> None:
+        """Note that `step` ("usda" or "web") found nothing for these keys (refreshes the timestamp)."""
+        for key in dict.fromkeys(k for k in (normalize_key(x) for x in keys) if k):
+            try:
+                with self._sessions() as session:
+                    row = session.scalars(select(LookupMiss).where(LookupMiss.key == key,
+                                                                   LookupMiss.step == step)).first()
+                    if row is None:
+                        session.add(LookupMiss(key=key, step=step))
+                    else:
+                        row.created_at = utcnow()
+                    session.commit()
+            except IntegrityError:
+                pass  # another thread recorded the same miss a moment ago: that's fine
+
+    def recent_miss(self, keys: list[str], step: str, ttl: timedelta = MISS_TTL) -> bool:
+        """True if `step` found nothing for ANY of these keys within the last `ttl`."""
+        normalized = [k for k in (normalize_key(x) for x in keys) if k]
+        if not normalized:
+            return False
+        cutoff = utcnow() - ttl
+        with self._sessions() as session:
+            rows = session.scalars(select(LookupMiss).where(LookupMiss.key.in_(normalized),
+                                                            LookupMiss.step == step)).all()
+        return any(_as_utc(r.created_at) >= cutoff for r in rows)
 
     def put(self, keys: list[str], food: FoodNutrition) -> None:
         """Save (or refresh) `food` under every key. AI estimates are silently ignored."""

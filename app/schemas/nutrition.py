@@ -106,3 +106,4 @@ class LookupQuery(BaseModel):
     usda_query: str                 # e.g. "lentils, cooked"
     is_composite_dish: bool | None  # None = unknown (user typed it): try USDA first, then the web
     cooking_method: str | None = None
+    dish_key: str | None = None     # standard name from the vision AI, e.g. "dal tadka" (stable between photos)

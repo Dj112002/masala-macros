@@ -7,7 +7,11 @@
     <span class="icon-tile">{{ caller() }}</span>
     <span class="mt-2 text-base font-bold text-slate-900 sm:text-lg" x-text="fmtNutrient(totals.{{ key }}, '{{ key }}')"></span>
     <span class="text-sm text-slate-500">{{ label }}</span>
-    <span class="text-xs font-medium text-brand-700" x-show="pct.{{ key }} != null" x-text="`${fmtPct(pct.{{ key }})} daily`"></span>
+    {# Calories, carbs and fat are LIMITS: amber when the meal alone goes over 100%. Protein and fiber
+       targets are MINIMUMS, so going over is fine and stays green. #}
+    {% set is_limit = key in ("kcal", "carbs_g", "fat_g", "sodium_mg") %}
+    <span class="text-xs font-medium" x-show="pct.{{ key }} != null" x-text="`${fmtPct(pct.{{ key }})} daily`"
+          :class="{{ 'true' if is_limit else 'false' }} && pct.{{ key }} > 100 ? 'text-amber-700' : 'text-brand-700'"></span>
   </div>
 {% endmacro %}
 
@@ -18,7 +22,8 @@
   <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <span class="text-3xl font-bold tracking-tight text-slate-900" data-testid="total-kcal"
           x-text="countedItems.length ? fmtNutrient(totals.kcal, 'kcal', {approx: true}) : 'No nutrition data yet'"></span>
-    <span x-show="pct.kcal != null" class="text-sm text-slate-600" data-testid="pct-kcal"
+    <span x-show="pct.kcal != null" class="text-sm" data-testid="pct-kcal"
+          :class="pct.kcal > 100 ? 'font-medium text-amber-700' : 'text-slate-600'"
           x-text="`${fmtPct(pct.kcal)} of ${whose} daily calories`"></span>
   </p>
   <p x-show="hasRanges" class="mt-1 text-xs text-slate-500">

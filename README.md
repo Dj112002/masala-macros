@@ -43,9 +43,9 @@ The container keeps its own food table (SQLite) in the `instance-data` Docker vo
 ## What one analysis does (and costs)
 
 Photo → food recognition (gpt-6-luna, ~$0.0003) → for each food in parallel: saved food table (free) → USDA + AI matcher
-(~$0.0002) → trusted web search for mixed dishes (OpenAI web search + Tavily, **~$0.03–0.04 per new dish**) → AI estimate
+(~$0.0002) → trusted web search for mixed dishes (OpenAI web search, **~$0.011 per new dish**; Tavily optional via `WEB_SEARCH_USE_TAVILY=true`) → AI estimate
 as a labelled last resort → totals → allergen/diet rules + one-line advice (~$0.0002).
-A photo of already-saved foods costs ~$0.0004 and takes ~7 s; a photo with new mixed dishes ~$0.04–0.08 and 12–25 s.
+A photo of already-saved foods costs ~$0.0003 and takes ~5–7 s; each new mixed dish adds ~$0.011 and a few seconds. Failed web searches are remembered for 24 h so they aren't paid for twice.
 
 ## Project layout
 

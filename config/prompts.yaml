@@ -3,7 +3,7 @@
 # To try a new prompt: add prompts/<name>/v2.yaml, run the evals, then switch here.
 
 active:
-  food_recognition: v2      # v2: one-person serving from shared dishes (A/B tested vs v1 on 2026-11-21)
+  food_recognition: v3      # v3: + dish_key standard name (A/B vs v2 on 2026-11-22: same recall, cleaner keys)
   usda_match: v1            # pick the right USDA entry from search results (milestone 4)
   nutrition_extraction: v1  # read per-100 g values from a trusted web page (milestone 6)
   web_nutrition: v1         # OpenAI web search restricted to trusted sites (milestone 6)

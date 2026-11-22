@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Integer, String
+from sqlalchemy import JSON, DateTime, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -65,4 +65,21 @@ class FeedbackEvent(Base):
     item: Mapped[str] = mapped_column(String(80))
     before: Mapped[str | None] = mapped_column(String(80), nullable=True)
     after: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LookupMiss(Base):
+    """"We searched for this food at this step and found nothing", remembered for a while.
+
+    Why: a failed trusted-web search still costs about $0.01-0.04 and 5-12 s. Without this table, every
+    photo of the same pizza paid that again. Example row: key="dish veg pizza", step="web".
+    The lookup chain skips that step for the key until the entry is older than MISS_TTL (food_table.py).
+    """
+
+    __tablename__ = "lookup_misses"
+    __table_args__ = (UniqueConstraint("key", "step"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(200), index=True)  # normalized, like FoodItem.key
+    step: Mapped[str] = mapped_column(String(20))             # "usda" or "web"
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

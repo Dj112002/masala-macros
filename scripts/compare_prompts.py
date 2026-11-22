@@ -46,12 +46,14 @@ def main() -> None:
     prompts = {v: registry.get("food_recognition", v) for v in versions}
     labels = yaml.safe_load((DATASET / "labels.yaml").read_text())["images"]
 
-    stats = {v: {"recall": [], "cost": 0.0, "latency": [], "decorations": 0, "abs_err": []} for v in versions}
+    stats = {v: {"recall": [], "cost": 0.0, "latency": [], "decorations": 0, "abs_err": [],
+                 "key_runs": 0, "key_stable": 0} for v in versions}
     print(f"Comparing food_recognition {versions[0]} vs {versions[1]}, {args.runs} runs each\n")
 
     for label in labels:
         image = prepare_image((DATASET / "images" / label["file"]).read_bytes(), max_side=settings.image_max_side_px)
         grams: dict[str, dict[str, list[float]]] = {v: {} for v in versions}
+        keys: dict[str, dict[str, list[str]]] = {v: {} for v in versions}  # dish_key per expected item per run
         notes: dict[str, set[str]] = {v: set() for v in versions}
         for v in versions:
             for _ in range(args.runs):
@@ -69,6 +71,7 @@ def main() -> None:
                     hit = next((i for i in out.result.items if i.likely_eaten and matches(i.name, exp["any_of"])), None)
                     if hit:
                         grams[v].setdefault(exp["any_of"][0], []).append(hit.est_grams)
+                        keys[v].setdefault(exp["any_of"][0], []).append(hit.dish_key)
                         if exp.get("grams"):  # true weight known -> portion error
                             stats[v]["abs_err"].append(abs(hit.est_grams - exp["grams"]) / exp["grams"])
                 notes[v].update(a for a in out.result.assumptions if "serving" in a.lower())
@@ -80,6 +83,14 @@ def main() -> None:
             key = exp["any_of"][0]
             cells = "".join(f"{', '.join(f'{x:.0f}' for x in grams[v].get(key, [])) or 'missed':>30}" for v in versions)
             print(f"   {key:<14}{cells}" + (f"   {exp['grams']}" if exp.get("grams") else ""))
+        for exp in label["expected"]:
+            key = exp["any_of"][0]
+            cells = "".join(f"{' | '.join(keys[v].get(key, [])) or '-':>30}" for v in versions)
+            print(f"   {'key:' + key:<14}{cells}")
+            for v in versions:
+                found = keys[v].get(key, [])
+                stats[v]["key_runs"] += 1 if found else 0
+                stats[v]["key_stable"] += 1 if found and len(set(found)) == 1 else 0
         for v in versions:
             for n in sorted(notes[v]):
                 print(f"   [{v}] {n}")
@@ -91,6 +102,8 @@ def main() -> None:
         n = len(s["recall"]) or 1
         line = (f"  {v}: recall {sum(s['recall']) / n:.0%} | decorations listed {s['decorations']} | "
                 f"avg time {statistics.mean(s['latency']) / 1000 if s['latency'] else 0:.1f}s | cost ${s['cost']:.4f}")
+        if s["key_runs"]:
+            line += f" | dish_key identical across runs for {s['key_stable']}/{s['key_runs']} items"
         if s["abs_err"]:
             line += f" | portion error {statistics.mean(s['abs_err']):.0%} (on {len(s['abs_err'])} weighed items)"
         print(line)

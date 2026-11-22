@@ -11,7 +11,7 @@ from app.schemas.recognition import DetectedItem, RecognitionResult
 
 
 def item(name="Rice", grams=160.0, eaten=True, **kw) -> DetectedItem:
-    data = dict(name=name, usda_query=name.lower(), is_composite_dish=False, est_grams=grams,
+    data = dict(name=name, dish_key=name.lower(), usda_query=name.lower(), is_composite_dish=False, est_grams=grams,
                 household_unit="1 cup", confidence="high", likely_eaten=eaten, cooking_method=None)
     data.update(kw)
     return DetectedItem(**data)

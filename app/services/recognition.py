@@ -50,12 +50,18 @@ def build_user_text(prompt: Prompt, comment: str) -> str:
     return prompt.render_user(note_block=note)
 
 
+def clean_dish_key(text: str) -> str:
+    """'  Dal  Tadka ' -> 'dal tadka'. Lowercase, single spaces, at most 60 characters."""
+    return " ".join((text or "").lower().split())[:60]
+
+
 def _sane_item(item: DetectedItem) -> DetectedItem | None:
     name = item.name.strip()[:80]
     if not name or item.est_grams <= 0:
         return None
     return item.model_copy(update={
         "name": name,
+        "dish_key": clean_dish_key(item.dish_key) or clean_dish_key(re.sub(r"\s*\([^)]*\)", "", name)),
         "usda_query": (item.usda_query.strip() or name)[:80],
         "est_grams": float(round(min(item.est_grams, MAX_GRAMS_PER_ITEM))),
         "household_unit": item.household_unit.strip()[:60],

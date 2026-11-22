@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 class DetectedItem(BaseModel):
     name: str
+    dish_key: str  # short standard name, the same every time, e.g. "dal tadka" (used for the saved-food table)
     usda_query: str
     is_composite_dish: bool
     est_grams: float

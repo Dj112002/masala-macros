@@ -27,7 +27,7 @@ def test_active_prompt_loads_with_version_and_hash():
 
 def test_every_prompt_version_loads():
     """Old versions must stay loadable, so we can always compare against or roll back to them."""
-    for version in ("v1", "v2"):
+    for version in ("v1", "v2", "v3"):
         assert PROMPTS.get("food_recognition", version).version == version
 
 
@@ -94,3 +94,9 @@ def test_long_lists_trimmed():
 def test_missing_title_falls_back_to_first_item():
     out, _ = run(recognition(title="  "))
     assert out.result.dish_title == "Rice"
+
+
+def test_dish_key_is_cleaned_and_has_a_fallback():
+    out, _ = run(recognition(items=[item("Dal (lentil stew)", dish_key="  Dal  TADKA "),
+                                    item("Aloo sabzi (spiced potato)", dish_key="")]))
+    assert [i.dish_key for i in out.result.items] == ["dal tadka", "aloo sabzi"]

@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     # Nutrition lookup (milestones 4 + 6)
     usda_api_base: str = "https://api.nal.usda.gov/fdc/v1"
     web_search_enabled: bool = True   # trusted-website fallback for dishes USDA lacks
+    # Tavily as a SECOND web source: better cross-checking (ranges), but +$0.016 per new dish.
+    # Off by default (decided 2026-11-22): most valid results came from OpenAI web search anyway.
+    web_search_use_tavily: bool = False
     max_parallel_lookups: int = Field(default=6, ge=1, le=16)
     timeout_usda_s: float = 8.0  # per network stage; uncached searches took up to ~5 s under parallel load
     timeout_search_s: float = 25.0  # web search + page reading is slow

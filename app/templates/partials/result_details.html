@@ -16,7 +16,8 @@
             <dt class="text-sm text-slate-600" x-text="label(k)"></dt>
             <dd class="text-right text-sm font-semibold text-slate-900">
               <span x-text="fmtNutrient(totals[k], k)"></span>
-              <span x-show="pct[k] != null" class="ml-1 text-xs font-medium text-brand-700"
+              <span x-show="pct[k] != null" class="ml-1 text-xs font-medium"
+                    :class="pct[k] > 100 ? 'text-amber-700' : 'text-brand-700'"
                     x-text="`${fmtPct(pct[k])} of daily limit`"></span>
             </dd>
           </div>

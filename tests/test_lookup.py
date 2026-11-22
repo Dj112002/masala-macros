@@ -189,7 +189,9 @@ def test_lookup_by_name_with_usda_query_and_composite(table):
     lookup = NutritionLookup(table, usda, UsdaMatcher(match(168878), PROMPT), web_finder=web)
     assert lookup.lookup_by_name("Paneer tikka", usda_query="paneer", is_composite_dish=True, trace_id="t").source_type == "web"
     assert usda.queries == []
-    assert web.calls[0] == LookupQuery(name="Paneer tikka", usda_query="paneer", is_composite_dish=True)
+    # The web search gets the standard name (here: what the user typed)
+    assert web.calls[0] == LookupQuery(name="Paneer tikka", usda_query="paneer", is_composite_dish=True,
+                                       dish_key="paneer tikka")
 
 
 def test_without_matcher_only_exact_names_are_accepted(table):
@@ -209,7 +211,7 @@ def test_query_from_item():
     q = NutritionLookup.query_from_item(item("Dal tadka", usda_query="lentils, cooked", is_composite_dish=True,
                                              cooking_method="tempered"))
     assert q == LookupQuery(name="Dal tadka", usda_query="lentils, cooked", is_composite_dish=True,
-                            cooking_method="tempered")
+                            cooking_method="tempered", dish_key="dal tadka")
 
 
 def test_lookup_many_runs_in_parallel_and_keeps_order(table):
@@ -237,3 +239,38 @@ def test_lookup_many_keeps_none_in_place(table):
     results = NutritionLookup(table, None, None, web_finder=web).lookup_many(queries, "t")
     assert [r and r.canonical_name for r in results] == ["a", None, "b"]
     assert NutritionLookup(table, None, None).lookup_many([], "t") == []
+
+
+
+# ---- Remembering failed searches (24 h) -------------------------------------------
+
+def test_failed_web_search_is_not_repeated(table):
+    """Live finding (2026-11-22): the pizza's web search failed ($0.037) and was paid again on the next photo."""
+    web, estimate = Step(None), Step(food("llm_estimate", name="Veg pizza"))
+    lookup = NutritionLookup(table, None, None, web_finder=web, estimator=estimate)
+    pizza = LookupQuery(name="Vegetable pizza", usda_query="vegetable pizza", is_composite_dish=True, dish_key="veg pizza")
+    assert lookup.lookup(pizza, "t1").source_type == "llm_estimate"
+    assert lookup.lookup(pizza.model_copy(update={"name": "Paneer veg pizza"}), "t2").source_type == "llm_estimate"
+    assert len(web.calls) == 1          # second photo: web skipped (same dish key), straight to the estimate
+    assert len(estimate.calls) == 2
+
+
+def test_web_outage_is_not_remembered_as_a_miss(table):
+    from app.services.nutrition.web_search import WebSearchUnavailable
+    web = Step(WebSearchUnavailable("timeout"))
+    lookup = NutritionLookup(table, None, None, web_finder=web)
+    biryani = LookupQuery(name="Chicken biryani", usda_query="chicken biryani", is_composite_dish=True, dish_key="chicken biryani")
+    lookup.lookup(biryani, "t1")
+    lookup.lookup(biryani, "t2")
+    assert len(web.calls) == 2          # a timeout is temporary: try again next time
+
+
+def test_dish_key_finds_saved_dish_despite_new_wording(table):
+    web = Step(food("web", name="Dal tadka"))
+    lookup = NutritionLookup(table, None, None, web_finder=web)
+    first = LookupQuery(name="Dal (lentil stew)", usda_query="lentil curry", is_composite_dish=True, dish_key="dal tadka")
+    second = LookupQuery(name="Tempered yellow lentils", usda_query="dal", is_composite_dish=True, dish_key="dal tadka")
+    lookup.lookup(first, "t1")
+    assert lookup.lookup(second, "t2").from_cache is True
+    assert len(web.calls) == 1
+    assert web.calls[0].name == "Dal tadka"   # the web search used the standard name

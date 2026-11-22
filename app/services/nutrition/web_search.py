@@ -101,6 +101,10 @@ class SourceRun:
     error: str | None = None       # e.g. "timeout", "rate_limited", "TavilyError: ..."
 
 
+class WebSearchUnavailable(Exception):
+    """No result because a search source failed (timeout/outage), not because the food wasn't found."""
+
+
 @dataclass
 class WebSearchReport:
     result: FoodNutrition | None
@@ -164,8 +168,16 @@ class WebNutritionFinder:
         self.use_tavily = self.tavily is not None and llm is not None  # Tavily pages need the LLM to read them
 
     def find(self, query: LookupQuery, trace_id: str) -> FoodNutrition | None:
-        """Nutrition per 100 g from trusted websites, or None. Matches NutritionLookup's web_finder."""
-        return self.find_detailed(query, trace_id).result
+        """Nutrition per 100 g from trusted websites, or None. Matches NutritionLookup's web_finder.
+
+        None means "the sources answered but had nothing usable" (the lookup chain remembers that for
+        24 h). If nothing was found BECAUSE a source timed out or errored, we raise
+        WebSearchUnavailable instead, so the miss is not remembered and the next photo retries.
+        """
+        report = self.find_detailed(query, trace_id)
+        if report.result is None and (report.timed_out or any(r.error for r in report.runs)):
+            raise WebSearchUnavailable("timeout" if report.timed_out else "source_error")
+        return report.result
 
     def find_detailed(self, query: LookupQuery, trace_id: str) -> WebSearchReport:
         start = time.perf_counter()

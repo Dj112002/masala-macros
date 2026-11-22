@@ -72,10 +72,15 @@ class NutritionLookup:
         start = time.perf_counter()
         keys = cache_keys(query)
         food, step = None, "none"
+        # The web search gets the standard dish name ("Dal tadka") rather than the photo's description
+        # ("Dal (seasoned lentil stew)"): better search results, and the same name every time.
+        web_query = (query.model_copy(update={"name": query.dish_key.capitalize()}) if query.dish_key else query)
 
         for step, run in (("food_table", lambda: self._from_table(keys)),
-                          ("usda", lambda: self._from_usda(query, trace_id)),
-                          ("web", lambda: self.web_finder(query, trace_id) if self.web_finder else None),
+                          ("usda", lambda: None if self.usda is None or query.is_composite_dish is True
+                           else self._remembering_misses("usda", keys, lambda: self._from_usda(query, trace_id))),
+                          ("web", lambda: self._remembering_misses(
+                              "web", keys, lambda: self.web_finder(web_query, trace_id)) if self.web_finder else None),
                           ("estimate", lambda: self.estimator(query, trace_id) if self.estimator else None)):
             food = self._try(step, run, trace_id)
             if food is not None:
@@ -102,7 +107,8 @@ class NutritionLookup:
     def query_from_item(item: DetectedItem) -> LookupQuery:
         """What the chain needs from a food the vision step recognised."""
         return LookupQuery(name=item.name, usda_query=item.usda_query or item.name,
-                           is_composite_dish=item.is_composite_dish, cooking_method=item.cooking_method)
+                           is_composite_dish=item.is_composite_dish, cooking_method=item.cooking_method,
+                           dish_key=item.dish_key or None)
 
     def lookup_by_name(self, name: str, usda_query: str | None = None, is_composite_dish: bool | None = None,
                        *, trace_id: str) -> FoodNutrition | None:
@@ -112,7 +118,9 @@ class NutritionLookup:
         """
         name = " ".join(name.split())[:MAX_NAME_CHARS]
         usda_query = " ".join((usda_query or "").split())[:MAX_NAME_CHARS] or name
-        query = LookupQuery(name=name, usda_query=usda_query, is_composite_dish=is_composite_dish)
+        # What the user typed IS the standard name, e.g. "paneer tikka".
+        query = LookupQuery(name=name, usda_query=usda_query, is_composite_dish=is_composite_dish,
+                            dish_key=" ".join(name.lower().split()))
         return self.lookup(query, trace_id)
 
     # ------------------------------------------------------------------ steps
@@ -140,6 +148,25 @@ class NutritionLookup:
         return to_food_nutrition(chosen, confidence=match.confidence)
 
     # ------------------------------------------------------------------ helpers
+
+    def _remembering_misses(self, step: str, keys: list[str],
+                            run: Callable[[], FoodNutrition | None]) -> FoodNutrition | None:
+        """Skip `step` if it found nothing for this food in the last 24 h; otherwise run it and,
+        if it finds nothing, remember that. Errors (timeouts, network) are NOT remembered:
+        they raise past this function, so the next photo tries again."""
+        try:
+            if self.food_table.recent_miss(keys, step):
+                log.info("nutrition_lookup step=%s skipped (recent miss)", step)
+                return None
+        except Exception as exc:  # noqa: BLE001 - a broken miss-memory must never block a lookup
+            log.warning("nutrition_lookup miss check failed: %s", type(exc).__name__)
+        food = run()
+        if food is None:
+            try:
+                self.food_table.remember_miss(keys, step)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("nutrition_lookup could not remember miss: %s", type(exc).__name__)
+        return food
 
     def _try(self, step: str, run: Callable[[], FoodNutrition | None], trace_id: str) -> FoodNutrition | None:
         """Run one step; on any error log it and return None so the chain moves on to the next step."""
@@ -169,16 +196,19 @@ def cache_keys(query: LookupQuery) -> list[str]:
     brackets ("Dal"), which is far more stable.
 
     Single foods: USDA-style query ("lentils, cooked"), the name, the name without brackets.
-    Mixed dishes: the name, the name without brackets, and "dish: <usda_query>". The "dish:" prefix keeps
+    Best of all is the vision AI's standard `dish_key` ("dal tadka"), checked first for mixed dishes as
+    "dish: dal tadka".
+    Mixed dishes: dish key, the name, the name without brackets, and "dish: <usda_query>". The "dish:" prefix keeps
     mixed dishes apart from plain foods. Example why: "Dal tadka" comes with usda_query "lentils, cooked";
     caching dal tadka (with ghee) under plain "lentils cooked" would later give plain lentils the wrong
     values, and plain lentils from USDA would be wrong for dal tadka.
     """
     short_name = _without_brackets(query.name)
+    dish = f"dish: {query.dish_key}" if query.dish_key else ""
     if query.is_composite_dish is True:
-        keys = [query.name, short_name, f"dish: {query.usda_query}"]
+        keys = [dish, query.name, short_name, f"dish: {query.usda_query}"]
     else:
-        keys = [query.usda_query, query.name, short_name]
+        keys = [query.usda_query, query.name, short_name, dish]
     return list(dict.fromkeys(k for k in keys if k and k.strip() and k.strip() != "dish:"))
 
 
