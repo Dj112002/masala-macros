@@ -4,8 +4,8 @@
 {% block content %}
 <article class="card mx-auto max-w-3xl space-y-8">
   <header>
-    <h1 class="text-3xl font-bold text-slate-900">About Nutrition Guide</h1>
-    <p class="mt-2 text-slate-600">Snap your plate, know your nutrition.</p>
+    <h1 class="text-3xl font-bold text-slate-900">About {{ app_name }}</h1>
+    <p class="mt-2 text-slate-600">{{ app_tagline }} Snap your plate, know your nutrition.</p>
   </header>
 
   <section>
@@ -39,7 +39,7 @@
     <h2 class="font-semibold">Important</h2>
     <p class="mt-2 text-sm">
       All values are <strong>estimates</strong>. Portion sizes from photos can be off by 20–30%, and hidden
-      ingredients like oil or sugar may not be visible. Nutrition Guide gives general information only. It is
+      ingredients like oil or sugar may not be visible. {{ app_name }} gives general information only. It is
       not medical advice and doesn't diagnose or treat any condition. If you have a medical condition, allergy,
       or are pregnant, please talk to a doctor or registered dietitian.
     </p>

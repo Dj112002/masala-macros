@@ -6,7 +6,7 @@ def test_pages_render(client, path):
     resp = client.get(path)
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
-    assert "Nutrition Guide" in html
+    assert "Masala Macros" in html
     assert "Estimates only, not medical advice." in html  # GR-7: disclaimer on every page
     assert 'name="viewport"' in html  # responsive
 

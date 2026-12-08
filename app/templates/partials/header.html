@@ -10,7 +10,10 @@
       <span class="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white">
         {% include "partials/icon_leaf.html" %}
       </span>
-      <span class="text-base sm:text-lg">Nutrition Guide</span>
+      <span class="flex flex-col leading-tight">
+        <span class="text-base sm:text-lg">{{ app_name }}</span>
+        <span class="hidden text-xs font-normal text-slate-500 sm:block">{{ app_tagline }}</span>
+      </span>
     </a>
 
     <div class="flex items-center gap-2">

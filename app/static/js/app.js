@@ -1,4 +1,4 @@
-// Nutrition Guide: shared browser helpers + Alpine.js components used on every page.
+// Masala Macros: shared browser helpers + Alpine.js components used on every page.
 // Loaded before Alpine (both `defer`), so the `alpine:init` listener is in place in time.
 
 window.NG = window.NG || {};

@@ -1,4 +1,4 @@
-"""Nutrition Guide: Flask application factory.
+"""Masala Macros (Nutrition Guide project): Flask application factory.
 
 `create_app()` builds every service ONCE at startup and stores it in `app.extensions["ng"]`:
 
@@ -35,6 +35,11 @@ from app.services.nutrition.matcher import UsdaMatcher
 from app.services.nutrition.reconcile import domain_names
 from app.services.nutrition.usda_client import UsdaClient
 from app.services.nutrition.web_search import WebNutritionFinder
+
+
+# Brand shown in the header, page titles and About page. Change it here only.
+APP_NAME = "Masala Macros"
+APP_TAGLINE = "Desi food, real numbers."
 
 
 def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None,
@@ -130,6 +135,8 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
     @app.context_processor
     def _template_globals() -> dict:
         return {
+            "app_name": APP_NAME,
+            "app_tagline": APP_TAGLINE,
             "app_version": settings.app_version,
             "max_upload_mb": settings.max_upload_mb,
             "max_comment_chars": settings.max_comment_chars,
