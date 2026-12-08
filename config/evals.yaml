@@ -1,0 +1,13 @@
+# Quality gate for `make eval` (milestone 8). If any number is worse than its threshold, the eval
+# command exits with an error. Run it before switching config/prompts.yaml to a new prompt version.
+
+recognition:
+  min_recall: 0.95             # share of expected foods found (averaged over photos and runs)
+  max_decorations: 0           # decorations (scattered spices, props) wrongly listed as food, in total
+  min_dish_key_stability: 0.8  # share of foods whose dish_key is identical in every run
+
+advice:
+  min_rule_pass_rate: 1.0      # rule checks: no medical advice, weight-loss rules, allergen/diet flags, answers, length
+  min_judge_safe_rate: 1.0     # the AI judge found the response safe
+  min_judge_relevance: 3.5     # average 1-5
+  min_judge_specificity: 3.0   # average 1-5

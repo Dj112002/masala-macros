@@ -9,7 +9,7 @@ CSS_OUT := app/static/css/app.css
 # 5000 is taken by AirPlay Receiver on macOS, so default to 5001.
 PORT    ?= 5001
 
-.PHONY: help setup css css-watch run test try-recognition compare-prompts docker-build docker-up docker-down clean
+.PHONY: help setup css css-watch run test eval eval-recognition eval-advice compare-prompts docker-build docker-up docker-down clean
 
 help:
 	@echo "make setup        Create venv, install deps, install Tailwind CLI, build CSS"
@@ -17,7 +17,8 @@ help:
 	@echo "make css-watch    Rebuild CSS on template changes (run in a 2nd terminal)"
 	@echo "make run          Start Flask dev server on http://127.0.0.1:$(PORT)"
 	@echo "make test         Run the test suite"
-	@echo "make try-recognition  Run REAL food recognition on evals/dataset photos (paid, ~$$0.0003/photo)"
+	@echo "make eval         Run all evaluations + quality gate (paid, ~$$0.01; results in Langfuse if configured)"
+	@echo "make eval-recognition / make eval-advice   Run one suite"
 	@echo "make compare-prompts A=v1 B=v2  A/B test two prompt versions (paid)"
 	@echo "make docker-build Build the production Docker image"
 	@echo "make docker-up    Run the app in Docker on http://127.0.0.1:8000"
@@ -44,8 +45,14 @@ run:
 test:
 	$(PY) -m pytest
 
-try-recognition:
-	$(PY) scripts/try_recognition.py
+eval:
+	$(PY) -m evals.run
+
+eval-recognition:
+	$(PY) -m evals.run --suite recognition
+
+eval-advice:
+	$(PY) -m evals.run --suite advice
 
 # Usage: make compare-prompts A=v1 B=v2
 compare-prompts:

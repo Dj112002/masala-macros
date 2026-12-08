@@ -31,6 +31,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from app.llm.client import LLMError
+from app.observability.tracing import DISABLED, Tracer
 from app.schemas.nutrition import FoodNutrition, LookupQuery
 from app.schemas.recognition import DetectedItem
 from app.services.nutrition.food_table import FoodTable
@@ -52,7 +53,7 @@ MAX_NAME_CHARS = 80
 class NutritionLookup:
     def __init__(self, food_table: FoodTable, usda: UsdaClient | None, matcher: UsdaMatcher | None,
                  web_finder: LookupStep | None = None, estimator: LookupStep | None = None,
-                 max_workers: int = 6):
+                 max_workers: int = 6, tracer: Tracer = DISABLED):
         """Any of usda / matcher / web_finder / estimator may be None (not configured): that step is skipped.
 
         Without a matcher, USDA results are only used when the free exact-name shortcut applies,
@@ -64,11 +65,23 @@ class NutritionLookup:
         self.web_finder = web_finder
         self.estimator = estimator
         self.max_workers = max(1, max_workers)
+        self.tracer = tracer
 
     # ------------------------------------------------------------------ public API
 
     def lookup(self, query: LookupQuery, trace_id: str) -> FoodNutrition | None:
-        """Nutrition for one food, or None if every step failed. Never raises."""
+        """Nutrition for one food, or None if every step failed. Never raises.
+        Shows up in Langfuse as a "lookup" span, e.g. input "dal tadka" -> output {source: web, step: web}."""
+        with self.tracer.span("lookup", input={"food": query.dish_key or query.name,
+                                               "composite": query.is_composite_dish}) as span:
+            food, step = self._lookup(query, trace_id)
+            span.update(output={"source": food.source_type if food else None, "step": step,
+                                "from_cache": food.from_cache if food else False,
+                                "matched": food.canonical_name if food else None},
+                        level=None if food else "WARNING")
+            return food
+
+    def _lookup(self, query: LookupQuery, trace_id: str) -> tuple[FoodNutrition | None, str]:
         start = time.perf_counter()
         keys = cache_keys(query)
         food, step = None, "none"
@@ -92,7 +105,7 @@ class NutritionLookup:
         # Log the outcome for monitoring. Deliberately no food names (they may be user-typed text).
         log.info("nutrition_lookup step=%s source=%s ms=%d trace=%s", step if food else "none",
                  food.source_type if food else None, round((time.perf_counter() - start) * 1000), trace_id)
-        return food
+        return food, (step if food else "none")
 
     def lookup_many(self, queries: list[LookupQuery], trace_id: str) -> list[FoodNutrition | None]:
         """Look up several foods in parallel threads. result[i] belongs to queries[i]."""
@@ -100,8 +113,10 @@ class NutritionLookup:
             return [self.lookup(q, trace_id) for q in queries]
         workers = min(self.max_workers, len(queries))
         with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="lookup") as pool:
-            # pool.map returns results in the order of `queries`, however the threads finish.
-            return list(pool.map(lambda q: self.lookup(q, trace_id), queries))
+            # One future per food, collected in the order of `queries` however the threads finish.
+            # Tracer.submit keeps each thread's spans inside the current Langfuse trace.
+            futures = [Tracer.submit(pool, self.lookup, q, trace_id) for q in queries]
+            return [f.result() for f in futures]
 
     @staticmethod
     def query_from_item(item: DetectedItem) -> LookupQuery:

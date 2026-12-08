@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     langfuse_public_key: SecretStr | None = None
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str = "https://cloud.langfuse.com"
+    # Privacy: the advice text can name a health condition, so it is NOT sent to Langfuse by default.
+    langfuse_log_advice_text: bool = False
 
     # Storage
     database_url: str = f"sqlite:///{BASE_DIR / 'instance' / 'nutrition_guide.db'}"

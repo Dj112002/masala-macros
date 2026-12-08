@@ -23,6 +23,8 @@ from app.db import init_db
 from app.errors import register_error_handlers
 from app.llm.client import CallLog, LLMClient, OpenAILLMClient
 from app.llm.prompts import PromptRegistry
+from app.llm.traced import TracedLLM
+from app.observability.tracing import Tracer
 from app.security import apply_security_headers
 from app.services.allergens import load_diet_rules
 from app.services.feedback import FeedbackRepo
@@ -36,8 +38,8 @@ from app.services.nutrition.web_search import WebNutritionFinder
 
 
 def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None,
-               usda_client: UsdaClient | None = None, web_finder=None) -> Flask:
-    """Build the app. Tests pass fakes (`llm_client`, `usda_client`, `web_finder`) so no real API calls are made."""
+               usda_client: UsdaClient | None = None, web_finder=None, tracer: Tracer | None = None) -> Flask:
+    """Build the app. Tests pass fakes (`llm_client`, `usda_client`, `web_finder`, `tracer`) so no real calls are made."""
     settings = settings or Settings()
 
     app = Flask(__name__, instance_relative_config=True)
@@ -54,6 +56,7 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
     domain = load_domain_config(settings.config_dir)
     prompts = PromptRegistry(settings.prompts_dir, settings.config_dir / "prompts.yaml")
     testing = settings.app_env == "testing"
+    tracer = tracer or Tracer.from_settings(settings)  # Langfuse; a no-op without keys (and in tests)
 
     # --- LLM (OpenAI) -----------------------------------------------------------------------
     call_log = CallLog(None if testing else settings.instance_dir / "llm_calls.jsonl")
@@ -65,6 +68,8 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
             price=domain.pricing.models.get(settings.openai_model),
             call_log=call_log,
         )
+    if llm_client is not None and tracer.enabled:
+        llm_client = TracedLLM(llm_client, tracer)  # every LLM call becomes a Langfuse "generation"
 
     # --- Nutrition lookup chain: food table -> USDA -> trusted web -> AI estimate ----------
     sessions = init_db(settings.database_url)
@@ -93,7 +98,7 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
             return estimate_with_llm(query, llm=llm_client, prompt=estimate_prompt, trace_id=trace_id)
 
     nutrition = NutritionLookup(FoodTable(sessions), usda_client, matcher, web_finder=web_finder,
-                                estimator=estimator, max_workers=settings.max_parallel_lookups)
+                                estimator=estimator, max_workers=settings.max_parallel_lookups, tracer=tracer)
 
     # Typed config + services, reachable via current_app.extensions["ng"].
     app.extensions["ng"] = {
@@ -102,6 +107,7 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
         "prompts": prompts,
         "llm": llm_client,  # None = no API key configured; /api/analyze explains this
         "call_log": call_log,
+        "tracer": tracer,
         "db": sessions,
         "nutrition": nutrition,
         "feedback": FeedbackRepo(sessions),

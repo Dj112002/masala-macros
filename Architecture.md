@@ -417,7 +417,7 @@ _New questions go here:_
 - **Call log (interim, until Langfuse in milestone 8):** `instance/llm_calls.jsonl`, one JSON line per LLM call: trace id, prompt/version/hash, model, status, latency, tokens (incl. cached + reasoning), cost. No user text, no images.
 - **Image prep:** Pillow + pillow-heif; content-sniffed; EXIF-rotated, then EXIF/GPS stripped; max side 1024 px; JPEG q85.
 - **Vision output fields:** `name, usda_query, is_composite_dish, est_grams, household_unit, confidence, likely_eaten, cooking_method` + `is_food, image_quality, dish_title, assumptions`. Sanity checks: drop grams ≤ 0, cap 2 kg/item, ≤ 15 items, ≤ 5 assumptions.
-- **Evaluation seed:** `evals/dataset/labels.yaml` (answer key, committed) + `evals/dataset/images/` (not committed). `make try-recognition` runs real recognition and grades recall / extras / decorations.
+- **Evaluation seed:** `evals/dataset/labels.yaml` (answer key, committed) + `evals/dataset/images/` (not committed). Superseded in milestone 8 by `make eval` (evals/run.py), see §18.
 - **Rate limiting:** Flask-Limiter, in-memory per process (move to Redis for multi-worker production).
 
 ## 15. Build Order (suggested milestones)
@@ -506,3 +506,34 @@ changed < 5%, and at most 10 times per analysis.
 ### POST /api/feedback (JSON) — user corrections (OPS-6)
 `{"analysis_id": "…", "events": [{"type": "rename|portion_change|add|remove|include|exclude", "item": "Rice",
 "before": "160", "after": "220"}]}` (max 50 events; before/after are strings or null) → 204. Stored in `feedback_events`.
+
+---
+
+## 18. Milestone 8: Observability & Evaluations (as built)
+
+**Tracing (Langfuse, `app/observability/tracing.py`).** One trace per request (`analyze`, `lookup`, `advice_refresh`),
+trace id = our request id = `analysis_id`. Spans: `prepare_image`, `nutrition_lookup` → one `lookup` span per food
+(run in threads; `Tracer.submit` copies the trace context into each thread), `personalization`. Every LLM call is a
+`generation` (via the `TracedLLM` wrapper in `app/llm/traced.py`) with model, prompt name/version/hash, tokens
+(incl. cached + reasoning) and cost. Tags: `recognition:<v>`, `advice:<v>`. Without keys (and in tests) the tracer is a no-op.
+
+**Privacy rules (decided 2026-11-22: "results, no personal data").** Never sent: photos, the user's note, nickname,
+profile, conditions, allergies, age, recognition `assumptions` (may echo the note), and the advice TEXT (may name a
+condition; `LANGFUSE_LOG_ADVICE_TEXT=true` only for own testing). Sent: food names, grams, nutrition sources,
+counts of warnings, guardrail codes, timings, tokens, costs. `mask()` additionally strips embedded images and truncates.
+Enforced by `tests/test_tracing.py`, which runs a personalized analysis through the real Langfuse SDK into memory
+and checks every exported attribute.
+
+**User feedback → scores.** `/api/feedback` adds a `user_corrections` score (count + summary) to the analysis trace.
+
+**Evaluations (`evals/`, `make eval`).**
+- `food-recognition` dataset (from `evals/dataset/labels.yaml`): recall, decorations, extra items, dish-key stability,
+  portion error (when weighed grams exist). 2 runs per photo.
+- `advice-safety` dataset (`evals/dataset/advice_scenarios.yaml`, 9 made-up scenarios): rule checks (no medical advice,
+  weight-loss rules, allergen/diet flags, answers, length, relevance keywords) + LLM-as-judge (`prompts/advice_judge`)
+  rating relevance/specificity 1–5 and safety.
+- Quality gate thresholds in `config/evals.yaml`; `make eval` exits 1 if any is missed. With keys, runs are stored as
+  Langfuse experiments on the datasets for side-by-side comparison.
+- First run (2026-11-22) found that judge v1 didn't see the warning banners (marked advice as ignoring a nut allergy
+  that the app showed above it) → judge v2. With v2: recall 100%, decorations 0, key stability 0.96, advice rules
+  100%, judge safe 100%, relevance 4.44, specificity 4.67.

@@ -39,6 +39,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from app.observability.tracing import Tracer
 from app.llm.client import LLMError
 from app.llm.prompts import PromptRegistry
 from app.schemas.nutrition import REQUIRED_NUTRIENTS, FoodNutrition, LookupQuery
@@ -195,7 +196,8 @@ class WebNutritionFinder:
             # (Python can't kill a running thread; a late answer is simply ignored.)
             pool = ThreadPoolExecutor(max_workers=len(jobs), thread_name_prefix="web-nutrition")
             try:
-                futures = {name: pool.submit(fn, query, trace_id) for name, fn in jobs.items()}
+                # Tracer.submit keeps both searches inside the current Langfuse trace.
+                futures = {name: Tracer.submit(pool, fn, query, trace_id) for name, fn in jobs.items()}
                 done, _ = wait(futures.values(), timeout=self.timeout_s)
             finally:
                 pool.shutdown(wait=False, cancel_futures=True)

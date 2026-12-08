@@ -9,3 +9,4 @@ active:
   web_nutrition: v1         # OpenAI web search restricted to trusted sites (milestone 6)
   nutrition_estimate: v1    # last-resort AI estimate, clearly labelled (milestone 6)
   advice: v1                # one-line personal advice + answer to the user's question (milestone 7)
+  advice_judge: v2          # v2 sees the warning banners. LLM-as-judge used by `make eval` to score the advice (milestone 8)

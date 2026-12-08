@@ -20,7 +20,7 @@ While editing templates, run `make css-watch` in a second terminal so Tailwind r
 | Command | What it does |
 |---|---|
 | `make test` | Run the test suite (includes browser tests in `tests/e2e/` if Google Chrome is installed) |
-| `make try-recognition` | Run **real** food recognition on `evals/dataset/images/` and grade it (paid, ~$0.0003/photo) |
+| `make eval` | Run all **evaluations** (recognition + advice safety, with an AI judge) and the quality gate in `config/evals.yaml` (paid, ~$0.01). Results also go to Langfuse as experiments |
 | `make compare-prompts A=v1 B=v2` | A/B test two prompt versions on the eval photos (paid) |
 | `make css` | Build minified CSS once |
 | `make docker-up` | Build and run the production image on http://127.0.0.1:8000 (needs `SECRET_KEY` in `.env`) |
@@ -89,5 +89,5 @@ tests/             pytest suite
 | 5 | Results UI + edits | ✅ Done |
 | 6 | Web fallback | ✅ Done |
 | 7 | Personalization + guardrails | ✅ Done |
-| 8 | LLMOps (Langfuse, evals, dashboards) | ⏳ Next |
+| 8 | LLMOps (Langfuse tracing, evals + quality gate) | ✅ Done |
 | 9 | Deploy (cloud) | Local Docker ✅; cloud hosting pending |

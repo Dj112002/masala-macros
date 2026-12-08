@@ -426,6 +426,7 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-21 | Background items (e.g. dessert on a side stand) are listed separately as "maybe not part of this meal"; decorations are not listed |
 | 2026-11-21 | Rate limit on /api/analyze: 10 per minute, 100 per day per IP |
 | 2026-11-22 | Milestones 4–7 built (USDA + AI matcher, trusted web search with ranges, results screen with editing, advice + allergen/diet warnings + guardrails); runs locally in Docker |
+| 2026-11-22 | Milestone 8: Langfuse tracing with privacy rules (no photos, notes, profile, or advice text), feedback as scores, `make eval` with recognition + advice suites, LLM-as-judge and a quality gate |
 | 2026-11-22 | Web search uses **OpenAI web search only** (Tavily off via `WEB_SEARCH_USE_TAVILY=false`): ~$0.011 per new dish instead of ~$0.035 |
 | 2026-11-22 | food_recognition **v3** active: adds `dish_key` (standard name, e.g. "dal tadka") used by the saved-food table and web search; failed lookups remembered for 24 h |
 | 2026-11-22 | Measured cost: ~$0.0004 per photo when foods are already saved; ~$0.03–0.04 extra per NEW mixed dish (web search). Tavily depth "advanced" (basic returned off-topic pages) |

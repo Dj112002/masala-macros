@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import time
 
@@ -29,6 +30,30 @@ from app.services.recognition import NotFoodError, clean_comment, recognize_food
 bp = Blueprint("api", __name__)
 
 DISCLAIMER = "Estimates only, not medical advice."
+
+
+def traced(name: str):
+    """Make the whole request one Langfuse trace (a no-op when Langfuse isn't configured).
+
+    The trace id is our request id, which is also the `analysis_id` the browser gets back, so
+    /api/feedback can later attach the user's corrections to the right trace.
+    """
+    def decorator(view):
+        @functools.wraps(view)
+        def wrapper(*args, **kwargs):
+            ng = current_app.extensions["ng"]
+            prompts = ng["prompts"]
+            tags = [f"recognition:{prompts.active_version('food_recognition')}",
+                    f"advice:{prompts.active_version('advice')}"]
+            with ng["tracer"].request(name, trace_id=g.request_id, tags=tags) as root:
+                g.trace_root = root
+                response = current_app.make_response(view(*args, **kwargs))
+                if response.status_code >= 400:
+                    root.update(level="WARNING" if response.status_code < 500 else "ERROR",
+                                status_message=f"HTTP {response.status_code}")
+                return response
+        return wrapper
+    return decorator
 
 
 @bp.get("/health")
@@ -89,6 +114,7 @@ LLM_ERROR_RESPONSES = {
 
 
 @bp.post("/api/analyze")
+@traced("analyze")
 def analyze():
     """Meal photo (+ optional note, + optional profile) -> foods, nutrition and personal advice.
 
@@ -123,10 +149,14 @@ def analyze():
     if llm is None:
         return _error(503, "Photo analysis isn't set up yet (the OpenAI API key is missing).", code="llm_not_configured")
 
-    try:
-        image = prepare_image(upload.read(), max_side=settings.image_max_side_px)
-    except ImageError as exc:
-        return _error(exc.status, str(exc), code="bad_image")
+    tracer = ng["tracer"]
+    with tracer.span("prepare_image") as span:
+        try:
+            image = prepare_image(upload.read(), max_side=settings.image_max_side_px)
+        except ImageError as exc:
+            return _error(exc.status, str(exc), code="bad_image")
+        span.update(output={"format": image.original_format, "px": f"{image.width}x{image.height}",
+                            "kb_sent": round(len(image.jpeg) / 1024)})
 
     comment = clean_comment(comment_raw, settings.max_comment_chars)
     try:
@@ -142,8 +172,10 @@ def analyze():
 
     # Nutrition for every detected food, in parallel. foods[i] belongs to result.items[i] (None = not found).
     lookup_started = time.perf_counter()
-    foods = ng["nutrition"].lookup_many([NutritionLookup.query_from_item(i) for i in result.items],
-                                        trace_id=g.request_id)
+    with tracer.span("nutrition_lookup", input={"foods": [i.dish_key or i.name for i in result.items]}) as span:
+        foods = ng["nutrition"].lookup_many([NutritionLookup.query_from_item(i) for i in result.items],
+                                            trace_id=g.request_id)
+        span.update(output={"sources": [f.source_type if f else None for f in foods]})
     lookup_ms = round((time.perf_counter() - lookup_started) * 1000)
 
     eaten = [(item, food) for item, food in zip(result.items, foods) if item.likely_eaten]
@@ -171,6 +203,15 @@ def analyze():
                                  meal_assumptions=result.assumptions,
                                  usda_queries={item.name: item.usda_query for item, _ in eaten}))
 
+    # What the trace shows as the result of this analysis (no personal data: see observability/tracing.py)
+    g.trace_root.update(output={
+        "dish": result.dish_title,
+        "items": [{"food": i.dish_key, "grams": i.est_grams, "eaten": i.likely_eaten,
+                   "source": f.source_type if f else None} for i, f in zip(result.items, foods)],
+        "kcal": round(totals["kcal"].value) if "kcal" in totals else None,
+        "personalized": profile is not None,
+    })
+
     if not settings.is_production:
         call = outcome.call  # handy while developing; hidden from real users
         sources = [f"{f.source_type}{' (saved)' if f.from_cache else ''}" if f else "not found" for f in foods]
@@ -180,12 +221,14 @@ def analyze():
             "total_ms": round((time.perf_counter() - started) * 1000),
             "nutrition_sources": ", ".join(sources),
             **_cost_summary(ng, g.request_id),
+            "langfuse_trace": tracer.trace_url(g.request_id),
             "image_px": f"{image.width}x{image.height}", "sent_kb": round(len(image.jpeg) / 1024),
         }
     return jsonify(body)
 
 
 @bp.post("/api/lookup")
+@traced("lookup")
 def lookup():
     """Nutrition for one food the user typed (renamed or added item). Request/response: Architecture §17."""
     data = request.get_json(silent=True)
@@ -228,6 +271,7 @@ class AdviceRequest(BaseModel):
 
 
 @bp.post("/api/advice")
+@traced("advice_refresh")
 def advice():
     """Fresh advice + allergen/diet warnings after the user edited the meal (called ~1.5 s after edits stop)."""
     data = request.get_json(silent=True)
@@ -253,10 +297,19 @@ def feedback():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return _error(400, "Please send a JSON object.")
+    ng = current_app.extensions["ng"]
     try:
-        current_app.extensions["ng"]["feedback"].add_events(data.get("analysis_id"), data.get("events"))
+        stored = ng["feedback"].add_events(data.get("analysis_id"), data.get("events"))
     except ValidationError as exc:
         return _error(422, "The feedback couldn't be read.", code="invalid_feedback", fields=_friendly_field_errors(exc))
+    # Attach the corrections to the analysis trace in Langfuse (OPS-6), e.g.
+    # score "user_corrections" = 3, comment "portion_change: Rice 160 -> 220; remove: Jalebi".
+    if stored:
+        events = data["events"]
+        comment = "; ".join(
+            f"{e['type']}: {e['item']}" + (f" {e.get('before')} -> {e.get('after')}" if e.get("before") or e.get("after") else "")
+            for e in events)[:500]
+        ng["tracer"].score(trace_id=data["analysis_id"], name="user_corrections", value=stored, comment=comment)
     return "", 204
 
 
@@ -281,9 +334,15 @@ def _personalize(profile: ProfilePayload, dish_title: str, meal_items, totals, q
     domain = ng["domain"]
     targets = compute_profile(profile, domain.nutrition_defaults)
     meal = build_meal_summary(dish_title, meal_items, totals, targets.targets, meal_assumptions)
-    result = personalize(meal, profile, targets, question, llm=ng["llm"], prompt=ng["prompts"].get("advice"),
-                         allergen_keywords=domain.allergens.allergens, diet_rules=ng["diet_rules"],
-                         options=domain.profile_options, trace_id=g.request_id, usda_queries=usda_queries)
+    with ng["tracer"].span("personalization") as span:
+        result = personalize(meal, profile, targets, question, llm=ng["llm"], prompt=ng["prompts"].get("advice"),
+                             allergen_keywords=domain.allergens.allergens, diet_rules=ng["diet_rules"],
+                             options=domain.profile_options, trace_id=g.request_id, usda_queries=usda_queries)
+        # Counts and rule codes only: which allergen/condition is personal data.
+        span.update(output={"allergen_warnings": len(result.allergen_warnings),
+                            "diet_warnings": len(result.diet_warnings),
+                            "answered_question": result.advice.answer is not None,
+                            "guardrail_triggers": result.advice.guardrail_triggers})
     return {"targets": targets.targets.model_dump(), "totals": _dump(totals),
             "pct_of_daily": meal.pct_of_daily, "personalization": result.model_dump()}
 

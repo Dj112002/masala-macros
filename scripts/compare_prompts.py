@@ -26,7 +26,7 @@ from app.llm.client import CallLog, OpenAILLMClient  # noqa: E402
 from app.llm.prompts import PromptRegistry  # noqa: E402
 from app.services.image_processing import prepare_image  # noqa: E402
 from app.services.recognition import NotFoodError, recognize_food  # noqa: E402
-from scripts.try_recognition import DATASET, grade, matches  # noqa: E402
+from evals.recognition import DATASET_DIR as DATASET, grade, matches  # noqa: E402
 
 
 def main() -> None:
@@ -62,7 +62,7 @@ def main() -> None:
                 except NotFoodError:
                     stats[v]["recall"].append(0.0)
                     continue
-                g = grade(out.result.items, label)
+                g = grade([i.model_dump() for i in out.result.items], label)
                 stats[v]["recall"].append(g["recall"])
                 stats[v]["decorations"] += len(g["decorations"])
                 stats[v]["cost"] += out.call.cost_usd or 0
