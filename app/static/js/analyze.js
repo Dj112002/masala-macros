@@ -89,6 +89,7 @@ document.addEventListener("alpine:init", () => {
     // who
     profile: null,
     ready: false,
+    isIPhone: /iPhone|iPod/i.test(navigator.userAgent),
     // stage: "pick" | "preview" | "analyzing" | "result"
     stage: "pick",
     file: null,
