@@ -169,6 +169,10 @@ document.addEventListener("alpine:init", () => {
       this.$refs.fileInput.click();
     },
 
+    openCamera() {
+      this.$refs.cameraInput.click();
+    },
+
     onFileChosen(event) {
       this.handleFile(event.target.files?.[0]);
       event.target.value = ""; // allow choosing the same file again later
