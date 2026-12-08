@@ -8,9 +8,9 @@
 
 ## 1. Overview
 
-A Flask-based web app where a user creates a quick health profile once, then **uploads a photo of a meal** (from gallery / files / photo library). The app identifies the foods, estimates portions, and shows the **nutritional content** (calories, macros, key micronutrients) in a clean, simple UI.
+A Flask-based web app where a user can **analyze a meal photo without creating a profile** or optionally create a quick health profile for personalized guidance. The app identifies foods, estimates portions, and shows the **nutritional content** (calories, macros, key micronutrients) in a clean, simple UI. Users can choose an existing photo or capture one with their device camera.
 
-It also gives **one line of personalized advice** based on the user's health conditions, allergies, and goals (general guidance only, never diagnosis or treatment; see Section 3).
+With an optional profile, it also gives **one line of personalized advice** based on health conditions, allergies, and goals (general guidance only, never diagnosis or treatment; see Section 3).
 
 **One-line pitch:** *Snap your plate, know your nutrition.*
 
@@ -18,11 +18,11 @@ It also gives **one line of personalized advice** based on the user's health con
 
 ## 2. Goals (MVP)
 
-- G1: User can upload a food image from their device (gallery / files / photo library).
+- G1: User can analyze a food image without a profile, using gallery / files / photo library or device camera.
 - G2: System identifies food items in the image and estimates portion sizes.
 - G3: System shows nutritional breakdown per item and in total.
 - G4: User can **correct** detected items and portions, and the nutrition updates.
-- G5: Results are **personalized** using a one-time user profile (BMI, BMR, daily targets, conditions, allergies, goals).
+- G5: A one-time profile optionally personalizes results with daily targets, conditions, allergies and goals; core meal nutrition works without a profile.
 - G6: Clean, modern UI designed primarily for **desktop and iPad (tablet)**, and fully usable in **mobile browsers** (responsive).
 - G7: Built with LLMOps practices from day one (logging, evals, prompt versioning, guardrails).
 
@@ -31,7 +31,6 @@ It also gives **one line of personalized advice** based on the user's health con
 - Full user accounts / login / social features
 - Long-term meal planning or diet programs
 - **Medical diagnosis, medication/dosing, or treatment advice.** General, condition-aware guidance *is* in scope (e.g., "This meal is high in carbs (~60 g); if you're managing diabetes, consider a smaller rice portion.")
-- In-app camera capture (future phase; upload only for MVP)
 - Native mobile apps
 - Barcode scanning (future phase)
 - Languages other than English
@@ -110,7 +109,7 @@ ANYTIME
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-1 | Upload image from device: gallery / files / photo library (JPG, PNG, HEIC, WEBP) | Must |
-| FR-2 | ~~Capture with device camera~~ moved to Future Phases | Won't (MVP) |
+| FR-2 | Capture a meal photo with the device camera from the Analyze page on desktop and mobile browsers | Must |
 | FR-3 | Image preview before submitting, with replace option | Must |
 | FR-4 | Max file size limit (e.g., 10 MB) and auto-resize/compress | Must |
 | FR-5 | Reject non-food / unclear images with a friendly message | Should |
@@ -152,9 +151,9 @@ ANYTIME
 ### 6.7 Personalization (promoted to MVP)
 | ID | Feature | Priority |
 |---|---|---|
-| FR-21 | **Daily targets:** show meal as "% of your daily needs" (calories, protein, carbs, fat, fiber) | Must |
-| FR-22 | **One-line personalized advice** based on conditions + goals + meal (e.g., "High in sodium; keep an eye on it with hypertension") | Must |
-| FR-24 | **Allergen / diet warnings:** prominent alert if meal likely contains a user's allergen or conflicts with diet (vegan, halal, etc.) | Must |
+| FR-21 | **Daily targets (with profile):** show meal as "% of your daily needs" (calories, protein, carbs, fat, fiber) | Must |
+| FR-22 | **One-line personalized advice (with profile)** based on conditions + goals + meal (e.g., "High in sodium; keep an eye on it with hypertension") | Must |
+| FR-24 | **Allergen / diet warnings (with profile):** prominent alert if meal likely contains a user's allergen or conflicts with diet (vegan, halal, etc.) | Must |
 
 ### 6.8 Pairing Features (MVP+, later)
 | ID | Feature | Value | Priority |
@@ -408,6 +407,7 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-20 | User comment used both as analysis context and answered on results page |
 | 2026-11-20 | FR-21, FR-22, FR-24 promoted to Must |
 | 2026-11-20 | Camera capture deferred; upload from gallery/files only for MVP |
+| 2026-12-09 | Meal analysis is available without a profile; profiles remain optional for daily targets, allergy checks and tailored advice. Add direct camera capture on desktop and mobile browsers. |
 | 2026-11-20 | No deadline; all cuisines; English only; metric only |
 | 2026-11-20 | Vision/advice model: OpenAI `gpt-6-luna` |
 | 2026-11-20 | Profile stored in browser only (localStorage); no medical data on server |
@@ -445,7 +445,6 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 
 ## 17. Future Phases (parking lot)
 
-- In-app camera capture
 - Barcode scanning and nutrition-label reading
 - User accounts, history, weekly trends
 - Meal plan generator and grocery lists

@@ -76,8 +76,8 @@
 | < 768 px (mobile) | Single full-width column; macro tiles 4-in-a-row, or 2×2 when very narrow |
 
 - **Touch first on iPad/mobile:** tap targets ≥ 44 px, portion controls use [−]/[+] buttons + an input (sliders are fiddly on touch), no hover-only actions.
-- **Upload:** desktop gets drag-and-drop + "Choose file". iPad/mobile tap opens the native picker (photo library / files). iOS/iPadOS photos may be HEIC, which is supported.
-- Note: on iPad/phones the native picker itself may also offer "Take Photo". That's OS behavior and is fine; it doesn't require our in-app camera feature.
+- **Photo input:** all screen sizes offer a photo picker and a separate **Take photo** action. The camera action uses the browser camera with user permission; photo-picker behavior remains OS-controlled. iOS/iPadOS HEIC uploads are supported.
+- **Profile:** optional for meal recognition and nutrition totals. Daily-target percentages, allergy checks and tailored advice are available when a profile is supplied.
 
 **Analyzing state:** shows staged progress text ("Identifying foods…", "Looking up nutrition…", "Personalizing…"). MVP uses a single request with timed stage messages. Real streamed progress (Server-Sent Events) is a later upgrade.
 

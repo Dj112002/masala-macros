@@ -15,15 +15,16 @@
       Desi food,<br>real numbers.
     </h1>
     <p class="mt-4 max-w-xl text-lg text-slate-600">
-      Upload a photo of your meal and get calories, protein, carbs, fat and fiber,
-      plus one line of advice tailored to your health and goals.
+      Upload a meal photo for calories, protein, carbs, fat and fiber. No profile is needed
+      for a basic breakdown; add one for daily targets, allergy checks and tailored advice.
     </p>
     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-      <a href="{{ url_for('pages.profile') }}" class="btn btn-primary text-base">Get started</a>
+      <a href="{{ url_for('pages.analyze') }}" class="btn btn-primary text-base">Analyze a meal</a>
+      <a href="{{ url_for('pages.profile') }}" class="btn btn-secondary text-base">Get started</a>
       <a href="{{ url_for('pages.about') }}" class="btn btn-secondary text-base">How it works</a>
     </div>
     <p class="mt-4 text-sm text-slate-500">
-      Your profile stays on this device. We don't store your photos.
+      Profiles stay on this device. We don't store your photos.
     </p>
   </div>
 
@@ -48,9 +49,9 @@
 
 <section class="mt-16 grid gap-4 md:grid-cols-3" aria-label="How it works">
   {% for step, title, text in [
-    ("1", "Set up your profile", "Age, body stats, health conditions, allergies and goals. Takes about a minute, and only once."),
+    ("1", "Set up a profile (optional)", "Add age, body stats, health conditions, allergies and goals for daily targets and tailored guidance."),
     ("2", "Upload a meal photo", "From your gallery, files or photo library. Add a note like \"cooked in ghee\" if you like."),
-    ("3", "Get your breakdown", "Nutrition per item and in total, % of your daily needs, allergen alerts and personal advice."),
+    ("3", "Get your breakdown", "See nutrition per item and in total. A profile adds daily percentages, allergen alerts and personal advice."),
   ] %}
     <div class="card">
       <span class="flex size-9 items-center justify-center rounded-xl bg-brand-100 text-sm font-bold text-brand-700">{{ step }}</span>

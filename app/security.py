@@ -28,8 +28,8 @@ def apply_security_headers(response: Response, *, hsts: bool) -> Response:
     headers.setdefault("X-Content-Type-Options", "nosniff")
     headers.setdefault("X-Frame-Options", "DENY")
     headers.setdefault("Referrer-Policy", "same-origin")
-    # No in-app camera/mic/location in the MVP. Native file pickers still work.
-    headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    # Allow in-page camera capture on this origin; microphone and location stay disabled.
+    headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
     if hsts:
         headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response

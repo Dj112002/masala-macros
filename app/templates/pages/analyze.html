@@ -9,27 +9,19 @@
 <div class="mx-auto max-w-5xl" x-data="analyzePage" data-max-mb="{{ max_upload_mb }}" data-max-comment="{{ max_comment_chars }}"
      data-labels='{{ nutrient_labels | tojson }}'>
 
-  {# ===================== No profile yet ===================== #}
-  <section x-show="ready && !profile" x-cloak class="card mx-auto max-w-2xl text-center">
-    <h1 class="text-2xl font-bold text-slate-900">Set up your profile first</h1>
-    <p class="mt-2 text-slate-600">We need a few details (like age and goals) to personalize your results. It takes about a minute.</p>
-    <a href="{{ url_for('pages.profile') }}" class="btn btn-primary mt-6">Set up my profile</a>
-  </section>
-
-  <div x-show="ready && profile" x-cloak class="space-y-6">
+  <div x-show="ready" x-cloak class="space-y-6">
 
     {# ===================== Upload: pick / preview / analyzing ===================== #}
     <section x-show="stage !== 'result'" class="card mx-auto max-w-2xl">
       <p class="text-sm font-medium text-brand-700">
-        Analyzing for <span x-text="isSelf ? 'you' : profile?.name" data-testid="analyzing-for"></span>
-        · <a href="{{ url_for('pages.profile') }}" class="underline-offset-4 hover:underline">change</a>
+        <span x-text="profile ? `Analyzing for ${isSelf ? 'you' : profile.name}` : 'Quick meal analysis'" data-testid="analyzing-for"></span>
+        <span x-show="profile"> · <a href="{{ url_for('pages.profile') }}" class="underline-offset-4 hover:underline">change</a></span>
+        <span x-show="!profile"> · <a href="{{ url_for('pages.profile') }}" class="underline-offset-4 hover:underline">Set up a profile for personal targets</a></span>
       </p>
-      <h1 class="mt-1 text-2xl font-bold text-slate-900" x-text="isSelf ? 'What are you eating?' : `What is ${profile?.name} eating?`"></h1>
+      <h1 class="mt-1 text-2xl font-bold text-slate-900" x-text="!profile || isSelf ? 'What are you eating?' : `What is ${profile.name} eating?`"></h1>
 
       <input type="file" x-ref="fileInput" class="sr-only" accept="image/*,.heic,.heif,.avif" @change="onFileChosen($event)"
              aria-label="Choose a meal photo" data-testid="file-input">
-      <input type="file" x-ref="cameraInput" class="sr-only" accept="image/*" capture="environment"
-             @change="onFileChosen($event)" aria-label="Take a meal photo">
 
       {# ---- Pick ---- #}
       <div x-show="stage === 'pick'" class="mt-6">
@@ -43,10 +35,32 @@
           <span class="text-base font-semibold text-slate-900">Choose a meal photo</span>
           <span class="text-sm text-slate-500"><span class="hidden lg:inline">or drag and drop it here · </span>JPG, PNG, HEIC, WEBP or AVIF, up to {{ max_upload_mb }} MB</span>
         </button>
-        <button type="button" @click="openCamera()" class="btn btn-secondary mt-3 w-full md:hidden">
+        <button type="button" @click="openCamera()" class="btn btn-secondary mt-3 w-full">
           Take photo
         </button>
         <p class="mt-3 text-center text-xs text-slate-500">Tip: shoot from above in good light, with the whole plate in view.</p>
+      </div>
+
+      {# ---- Camera capture ---- #}
+      <div x-show="cameraOpen" x-cloak @keydown.escape.window="closeCamera()"
+           @click.self="closeCamera()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
+        <section role="dialog" aria-modal="true" aria-labelledby="camera-dialog-title"
+                 class="w-full max-w-xl rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="camera-dialog-title" class="text-lg font-semibold text-slate-900">Take a meal photo</h2>
+            <button type="button" @click="closeCamera()" class="btn btn-secondary">Close</button>
+          </div>
+          <video x-ref="cameraPreview" x-show="cameraReady" autoplay muted playsinline
+                 class="mt-4 max-h-[65vh] w-full rounded-2xl bg-slate-950 object-contain"></video>
+          <div x-show="!cameraReady" class="mt-4 flex min-h-48 items-center justify-center rounded-2xl bg-slate-100 p-6 text-center text-sm text-slate-600" role="status" aria-live="polite">
+            <span x-text="cameraError || 'Waiting for camera permission…'"></span>
+          </div>
+          <p x-show="cameraError && cameraReady" x-text="cameraError" role="alert" class="mt-3 text-sm text-red-700"></p>
+          <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" @click="closeCamera()" class="btn btn-secondary">Cancel</button>
+            <button type="button" x-show="cameraReady" @click="captureCameraPhoto()" class="btn btn-primary">Use this photo</button>
+          </div>
+        </section>
       </div>
 
       {# ---- Preview + note ---- #}
@@ -110,7 +124,7 @@
 
     {# ===================== Daily targets =====================
        Before analyzing: the active person. On the result: the person the meal was analyzed for. #}
-    <section class="card mx-auto max-w-2xl" :class="stage === 'result' && 'lg:!max-w-none'">
+    <section x-show="stage === 'result' ? !!analyzedProfile : !!profile" class="card mx-auto max-w-2xl" :class="stage === 'result' && 'lg:!max-w-none'">
       <div class="flex items-center justify-between">
         <h2 class="font-semibold text-slate-900" x-text="targetsHeading"></h2>
         <a href="{{ url_for('pages.profile') }}" class="text-sm font-medium text-brand-700 hover:underline">Profiles</a>

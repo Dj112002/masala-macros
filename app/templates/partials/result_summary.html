@@ -18,6 +18,9 @@
 <div class="card" data-testid="summary">
   <p class="text-sm font-medium text-brand-700" x-text="analyzedSelf || !analyzedFor ? 'Your meal' : `Analyzed for ${analyzedFor}`"></p>
   <h2 x-ref="resultHeading" tabindex="-1" class="mt-1 text-2xl font-bold text-slate-900 focus:outline-none" x-text="result?.dish_title"></h2>
+  <p x-show="!analyzedProfile" class="mt-2 text-sm text-slate-500">
+    Want daily targets and tailored guidance? <a href="{{ url_for('pages.profile') }}" class="font-medium text-brand-700 underline-offset-4 hover:underline">Set up a profile</a>.
+  </p>
 
   <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <span class="text-3xl font-bold tracking-tight text-slate-900" data-testid="total-kcal"

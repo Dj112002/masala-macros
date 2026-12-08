@@ -97,6 +97,9 @@ document.addEventListener("alpine:init", () => {
     comment: "",
     dragging: false,
     error: "",
+    cameraOpen: false,
+    cameraReady: false,
+    cameraError: "",
     progressText: "",
     maxMb: 10,
     maxComment: 300,
@@ -150,9 +153,15 @@ document.addEventListener("alpine:init", () => {
       // (A result already on screen stays tied to the person it was analyzed for.)
       window.addEventListener(NG.ACTIVE_CHANGED, () => this.load());
       // Leaving the page (closing the tab, switching apps on iPad): send pending feedback now.
-      window.addEventListener("pagehide", () => this.flushFeedback());
+      window.addEventListener("pagehide", () => {
+        this.flushFeedback();
+        this.closeCamera();
+      });
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") this.flushFeedback();
+        if (document.visibilityState === "hidden") {
+          this.flushFeedback();
+          this.closeCamera();
+        }
       });
     },
 
@@ -169,8 +178,78 @@ document.addEventListener("alpine:init", () => {
       this.$refs.fileInput.click();
     },
 
-    openCamera() {
-      this.$refs.cameraInput.click();
+    async openCamera() {
+      this.cameraOpen = true;
+      this.cameraReady = false;
+      this.cameraError = "";
+      if (!navigator.mediaDevices?.getUserMedia) {
+        this.cameraError = "Camera access isn't available here. Use Choose a meal photo instead, or open this page over HTTPS.";
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" } },
+        });
+        if (!this.cameraOpen) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        this.cameraReady = true;
+        await this.$nextTick();
+        const video = this.$refs.cameraPreview;
+        if (!video) {
+          stream.getTracks().forEach((track) => track.stop());
+          this.cameraReady = false;
+          return;
+        }
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+      } catch (err) {
+        this.cameraError = err.name === "NotAllowedError" || err.name === "SecurityError"
+          ? "Camera access was blocked. Allow camera access for this site, then try again."
+          : err.name === "NotFoundError"
+            ? "No camera was found on this device. You can choose a meal photo instead."
+            : "Couldn't start the camera. You can choose a meal photo instead.";
+      }
+    },
+
+    closeCamera() {
+      const video = this.$refs.cameraPreview;
+      video?.srcObject?.getTracks().forEach((track) => track.stop());
+      if (video) video.srcObject = null;
+      this.cameraOpen = false;
+      this.cameraReady = false;
+      this.cameraError = "";
+    },
+
+    captureCameraPhoto() {
+      const video = this.$refs.cameraPreview;
+      if (!video?.videoWidth || !video.videoHeight) {
+        this.cameraError = "The camera is still starting. Please wait a moment and try again.";
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 2560 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const context = canvas.getContext("2d");
+      if (!context) {
+        this.cameraError = "Couldn't capture the photo. Please try again.";
+        return;
+      }
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          this.cameraError = "Couldn't capture the photo. Please try again.";
+          return;
+        }
+        const file = new File([blob], `meal-${Date.now()}.jpg`, { type: "image/jpeg" });
+        this.closeCamera();
+        this.handleFile(file);
+      }, "image/jpeg", 0.92);
     },
 
     onFileChosen(event) {
@@ -210,7 +289,7 @@ document.addEventListener("alpine:init", () => {
 
     // ---- Analyzing ------------------------------------------------------------
     async analyze() {
-      if (!this.file || this.stage === "analyzing" || !this.profile) return;
+      if (!this.file || this.stage === "analyzing") return;
       this.error = "";
       this.stage = "analyzing";
       this.startProgress();
@@ -222,7 +301,7 @@ document.addEventListener("alpine:init", () => {
       const form = new FormData();
       form.append("image", this.file, this.file.name);
       if (note) form.append("comment", note);
-      form.append("profile", JSON.stringify(profilePayload(person)));
+      if (person) form.append("profile", JSON.stringify(profilePayload(person)));
       this._abort = new AbortController();
 
       try {
@@ -339,6 +418,7 @@ document.addEventListener("alpine:init", () => {
 
     get targetsHeading() {
       if (this.stage === "result") return this.whose === "your" ? "Your daily targets" : `${this.whose} daily targets`;
+      if (!this.profile) return "Daily targets";
       return this.isSelf ? "Your daily targets" : `${this.profile?.name}'s daily targets`;
     },
 

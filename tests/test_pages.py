@@ -36,7 +36,7 @@ def test_security_headers(client):
     assert "default-src 'self'" in h["Content-Security-Policy"]
     assert h["X-Content-Type-Options"] == "nosniff"
     assert h["X-Frame-Options"] == "DENY"
-    assert "camera=()" in h["Permissions-Policy"]
+    assert "camera=(self)" in h["Permissions-Policy"]
     assert len(h["X-Request-ID"]) == 32
     assert "Strict-Transport-Security" not in h  # only in production
 
