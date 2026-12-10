@@ -20,3 +20,6 @@ instance/
 
 # Evaluation photos (may be copyrighted or personal). The answer key (labels.yaml) IS committed.
 evals/dataset/images/
+
+# Personal files (e.g. interview prep PDFs), not part of the app
+output/
