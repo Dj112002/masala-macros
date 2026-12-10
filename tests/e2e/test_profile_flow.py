@@ -46,9 +46,9 @@ def test_first_profile_then_family_member(page, live_server):
     sent_bodies = []
     page.on("request", lambda r: "/api/profile/compute" in r.url and sent_bodies.append(r.post_data or ""))
 
-    # No profile yet -> Analyze asks to set one up
+    # No profile yet -> Analyze still works (profile is optional since the "profile-free analysis" change)
     page.goto(f"{live_server}/analyze")
-    expect(page.get_by_text("Set up your profile first")).to_be_visible()
+    expect(page.get_by_text("Choose a meal photo")).to_be_visible()
 
     # First profile: nickname defaults to "Me"; validation on empty age
     page.goto(f"{live_server}/profile")
