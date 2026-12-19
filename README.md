@@ -2,6 +2,8 @@
 
 *Snap your plate, know your nutrition.* A Flask web app that analyzes a meal photo and shows its nutrition, with personal guidance.
 
+**Live demo:** https://masala-macros-afgfgbeuarhacphe.westus2-01.azurewebsites.net (free tier: the first visit after a quiet period can take ~1 minute to wake up)
+
 - Requirements: [`MVP_Requirements.md`](MVP_Requirements.md)
 - Architecture: [`Architecture.md`](Architecture.md)
 
@@ -39,6 +41,16 @@ make docker-down    # stop
 ```
 
 The container keeps its own food table (SQLite) in the `instance-data` Docker volume, separate from your local `instance/` folder.
+
+## Deployment (Azure App Service)
+
+The live app runs on **Azure App Service** (Linux, Python 3.13, Free F1 plan).
+
+- **Auto-deploy:** every push to `main` runs [`.github/workflows/main_masala-macros.yml`](.github/workflows/main_masala-macros.yml), which deploys to Azure (about 2 minutes).
+- **Startup command:** `gunicorn --bind=0.0.0.0 --timeout 120 wsgi:app`
+- **Secrets:** set as App Service environment variables (`APP_ENV=production`, `SECRET_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `USDA_API_KEY`, `TAVILY_API_KEY`, `SCM_DO_BUILD_DURING_DEPLOYMENT=true`). Never in the repo.
+- **CSS:** App Service doesn't run the Tailwind build, so the compiled `app/static/css/app.css` is committed. Run `make css` and commit it after changing templates.
+- **Data:** the SQLite food table is a cache and may reset when Azure restarts the app.
 
 ## What one analysis does (and costs)
 
@@ -90,4 +102,4 @@ tests/             pytest suite
 | 6 | Web fallback | ✅ Done |
 | 7 | Personalization + guardrails | ✅ Done |
 | 8 | LLMOps (Langfuse tracing, evals + quality gate) | ✅ Done |
-| 9 | Deploy (cloud) | Local Docker ✅; cloud hosting pending |
+| 9 | Deploy (cloud) | ✅ Done (Docker locally, Azure App Service live) |
