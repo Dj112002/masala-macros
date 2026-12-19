@@ -9,7 +9,8 @@ __pycache__/
 
 # Tooling / build output
 bin/
-app/static/css/app.css
+# app/static/css/app.css is committed (built with `make css`) so Azure App Service can serve it without a build step.
+# Rebuild it after changing templates.
 
 # Local data
 instance/
