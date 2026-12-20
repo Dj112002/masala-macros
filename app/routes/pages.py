@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, current_app, render_template, send_from_directory
 
 from app.schemas.nutrition import NUTRIENT_LABELS
 
@@ -29,3 +29,10 @@ def analyze():
 @bp.get("/about")
 def about():
     return render_template("pages/about.html")
+
+
+@bp.get("/favicon.ico")
+def favicon():
+    # Browsers ask for /favicon.ico by themselves; without this route they get a 404.
+    return send_from_directory(current_app.static_folder, "img/favicon.ico", mimetype="image/x-icon",
+                               max_age=86400)

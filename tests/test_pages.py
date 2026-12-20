@@ -60,3 +60,13 @@ def test_footer_credit_links_have_icons(client):
     assert 'd="M20.447 20.452' in html  # LinkedIn icon
     assert 'd="M12 .297' in html  # GitHub icon
     assert html.count('aria-hidden="true" focusable="false"') >= 2  # icons are decorative
+
+
+def test_favicons_served_and_linked(client):
+    r = client.get("/favicon.ico")
+    assert r.status_code == 200 and r.mimetype == "image/x-icon"
+    for path in ("/static/img/favicon-32.png", "/static/img/apple-touch-icon.png"):
+        assert client.get(path).status_code == 200
+    html = client.get("/about").get_data(as_text=True)
+    assert 'href="/static/img/favicon-32.png"' in html
+    assert 'rel="apple-touch-icon"' in html
