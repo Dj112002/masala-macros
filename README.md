@@ -4,7 +4,7 @@
 
 **Live demo:** https://masala-macros-afgfgbeuarhacphe.westus2-01.azurewebsites.net (free tier: the first visit after a quiet period can take ~1 minute to wake up)
 
-Walkthrough for presenting it: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
+Step-by-step walkthrough: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)
 
 - Requirements: [`MVP_Requirements.md`](MVP_Requirements.md)
 - Architecture: [`Architecture.md`](Architecture.md)

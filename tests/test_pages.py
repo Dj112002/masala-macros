@@ -49,3 +49,14 @@ def test_no_inline_scripts_in_pages(client, path):
     tags = re.findall(r"<script\b[^>]*>", html)
     assert tags, "expected some scripts"
     assert all(" src=" in t for t in tags), tags
+
+
+def test_footer_credit_links_have_icons(client):
+    """The developer credit shows LinkedIn and GitHub links, each with its inline SVG icon."""
+    html = client.get("/").get_data(as_text=True)
+    assert "Built by" in html
+    assert "https://www.linkedin.com/in/junaidaftab11/" in html
+    assert "https://github.com/Dj112002" in html
+    assert 'd="M20.447 20.452' in html  # LinkedIn icon
+    assert 'd="M12 .297' in html  # GitHub icon
+    assert html.count('aria-hidden="true" focusable="false"') >= 2  # icons are decorative
