@@ -43,8 +43,9 @@ Health check: `GET /health`. In development it also shows which API keys are con
   grades its own work; the eval refuses to run if judge and writer are the same model.
 - **Judge vs. human:** `python -m evals.run --suite advice --export-review` writes a review sheet to
   `evals/dataset/human_review/`. A person fills in their own scores (the judge's scores are at the end of the file,
-  so they don't steer the reviewer), then `make judge-review` reports agreement. **No human scores yet**, so no
-  agreement is claimed.
+  so they don't steer the reviewer), then `make judge-review` reports agreement. **First check (2026-12-30, 9 scenarios
+  scored by a person):** every Claude score within 1 point of the human's, average difference 0.33, safe/unsafe agreed
+  9 of 9.
 - **Portion accuracy:** `evals/dataset/portions.yaml` holds meals weighed on a kitchen scale, with the error limit in
   `config/evals.yaml` (within 25 % on average). **No meals weighed yet**: the file explains how to add 10–15.
 

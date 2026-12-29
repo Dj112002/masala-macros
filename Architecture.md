@@ -541,7 +541,8 @@ and checks every exported attribute.
   (`JUDGE_MODEL`, `evals/claude_judge.py`, evals only). Same advice, two judges: gpt-5.5 gave relevance 4.67, Claude
   3.78 (it flagged advice that ignored a pregnancy, and salt-only advice for a diabetic).
 - **Judge vs. human:** `--export-review` writes a blind sheet to `evals/dataset/human_review/`; `make judge-review`
-  reports agreement once a person has scored at least 9 entries (none yet).
+  reports agreement once a person has scored at least 9 entries. First check (2026-12-30): 9 scored, 100 % within
+  1 point, mean difference 0.33, safe agreement 9/9, no unsafe advice called safe.
 - **Portion accuracy:** `portion-accuracy` dataset from `evals/dataset/portions.yaml` (kitchen-scale weights):
   mean error ≤ 25 %, coverage ≥ 90 %, needs ≥ 10 meals. Not measured yet: no meals weighed.
 - First run (2026-11-22) found that judge v1 didn't see the warning banners (marked advice as ignoring a nut allergy
