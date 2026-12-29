@@ -381,7 +381,7 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 
 | Risk | Mitigation |
 |---|---|
-| Portion estimation is inherently imprecise (±20–30%) | Editable portions, confidence shown, user comment as context |
+| Portion estimation is inherently imprecise (size of the error not yet measured; weighed-meal eval added 2026-12-30, limit 25 %) | Editable portions, confidence shown, user comment as context |
 | Hidden ingredients (oil, butter, sugar) not visible | User comment (FR-10a); cooking-style assumptions shown to user |
 | Regional dishes poorly covered by USDA | Web-search fallback + local food table that grows over time |
 | Web sources disagree on values | Cross-check two search providers; show range + sources |

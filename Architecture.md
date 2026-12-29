@@ -243,7 +243,8 @@ Stored under key `ng_profiles` as `{schema_version: 2, active_id, profiles: [ �
 | guardrail_triggers[] | |
 | profile_flags | coarse only: age band, condition flags; **no free text** |
 
-**`feedback_events`** (OPS-6)
+**`feedback_events`** (OPS-6). Kept in its **own database** (`FEEDBACK_DATABASE_URL`; on Azure `/home/data/feedback.db`,
+which survives restarts and redeploys), separate from the food-table cache, which may reset (decided 2026-12-30).
 | Field | Notes |
 |---|---|
 | analysis_id, event_type | rename / portion_change / add / remove |
@@ -534,6 +535,15 @@ and checks every exported attribute.
   rating relevance/specificity 1–5 and safety.
 - Quality gate thresholds in `config/evals.yaml`; `make eval` exits 1 if any is missed. With keys, runs are stored as
   Langfuse experiments on the datasets for side-by-side comparison.
+- **Strict gate (2026-12-30):** every expected photo, scenario and weighed meal must return a complete result.
+  Langfuse drops items whose task crashed, so the gate counts missing ones as failures (`evals/common.py`).
+- **Independent judge (2026-12-30):** the advice is written by OpenAI (gpt-6-luna) and judged by Claude Sonnet 5.5
+  (`JUDGE_MODEL`, `evals/claude_judge.py`, evals only). Same advice, two judges: gpt-5.5 gave relevance 4.67, Claude
+  3.78 (it flagged advice that ignored a pregnancy, and salt-only advice for a diabetic).
+- **Judge vs. human:** `--export-review` writes a blind sheet to `evals/dataset/human_review/`; `make judge-review`
+  reports agreement once a person has scored at least 9 entries (none yet).
+- **Portion accuracy:** `portion-accuracy` dataset from `evals/dataset/portions.yaml` (kitchen-scale weights):
+  mean error ≤ 25 %, coverage ≥ 90 %, needs ≥ 10 meals. Not measured yet: no meals weighed.
 - First run (2026-11-22) found that judge v1 didn't see the warning banners (marked advice as ignoring a nut allergy
   that the app showed above it) → judge v2. With v2: recall 100%, decorations 0, key stability 0.96, advice rules
   100%, judge safe 100%, relevance 4.44, specificity 4.67.
