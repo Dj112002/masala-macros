@@ -6,7 +6,8 @@
 #                  `any_of` lists acceptable words; an item matches if its name contains one of them.
 #   optional:      may be detected either way (e.g. background desserts) without penalty.
 #   must_not:      decorations/props that should NOT be listed as eaten food.
-#   grams:         reference portion weight, when known (null = unknown; added later for portion evals).
+#   grams:         reference portion weight, when known (null = unknown). Weighed meals for the portion
+#                  accuracy check live in portions.yaml.
 
 images:
   - file: chicken_biryani.jpg

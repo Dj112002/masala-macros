@@ -1,0 +1,29 @@
+# Portion-accuracy dataset: WEIGHED meals (review follow-up, 2026-12-30).
+#
+# Portion size drives every calorie number, so we check the AI's gram estimates against a kitchen scale.
+# This file is EMPTY on purpose: no meal has been weighed yet, and the numbers must be real measurements,
+# never guesses. The portion gate needs at least `min_weighed_meals` (config/evals.yaml, currently 10)
+# before it passes or fails; with fewer, `make eval` reports "not measured yet".
+#
+# How to add one meal (10-15 in total, a mix of cuisines and of single foods vs. thalis):
+#   1. Put an empty plate on a kitchen scale (1 g steps) and press tare.
+#   2. Add ONE food, write down the grams, press tare again. Repeat for each food.
+#      Weigh only what will be eaten (no bones, no sauce left in the pan).
+#   3. Take the photo from your normal eating position, like a real user would.
+#   4. Save it in evals/dataset/images/portions/ (photos are NOT committed to git).
+#   5. Add an entry below. `any_of` uses the same matching as labels.yaml: the AI's food name must contain
+#      one of the words ("Dal tadka" matches [dal, lentil]).
+#
+# Format (copy this block, uncomment it, and fill in YOUR measurements):
+#
+#   - file: portions/2027-01-04_dal_rice.jpg   # path under evals/dataset/images/
+#     weighed_on: 2027-01-04                   # required
+#     cuisine: south_asian
+#     notes: Steel plate, home-cooked; rice weighed cooked.
+#     items:                                   # every item needs a weighed grams value > 0
+#       - {any_of: [dal, lentil], grams: <weighed grams>}
+#       - {any_of: [rice], grams: <weighed grams>}
+#
+# Run it:  .venv/bin/python -m evals.run --suite portions --runs 2
+
+meals: []

@@ -10,6 +10,10 @@ browser sends POST /api/feedback (Architecture §17):
 We store one row per event in `feedback_events`. Later these rows tell us how often the AI gets
 names and portions wrong, and which foods to add to the evaluation set. No personal data is stored.
 
+Storage: corrections live in their OWN database (FEEDBACK_DATABASE_URL, on Azure /home/data/feedback.db),
+not in the food-table cache, which may reset. `copy_old_feedback` moves rows from the cache database
+into the feedback database once, so corrections saved before this split are kept.
+
 Usage in a route:
     repo = FeedbackRepo(Session)
     try:
@@ -24,6 +28,7 @@ import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import FeedbackEvent
@@ -92,3 +97,20 @@ class FeedbackRepo:
             )
             session.commit()
         return len(request.events)
+
+
+def copy_old_feedback(cache_sessions: sessionmaker[Session], feedback_sessions: sessionmaker[Session]) -> int:
+    """One-time move: if the feedback database is still empty, copy any rows the cache database holds.
+    Returns how many rows were copied (0 when there is nothing to do)."""
+    with feedback_sessions() as target:
+        if target.scalar(select(func.count()).select_from(FeedbackEvent)):
+            return 0
+        with cache_sessions() as source:
+            try:
+                rows = source.scalars(select(FeedbackEvent).order_by(FeedbackEvent.id)).all()
+            except Exception:  # noqa: BLE001 - no feedback table in the cache database: nothing to copy
+                return 0
+            target.add_all(FeedbackEvent(analysis_id=r.analysis_id, event_type=r.event_type, item=r.item,
+                                         before=r.before, after=r.after, created_at=r.created_at) for r in rows)
+        target.commit()
+        return len(rows)

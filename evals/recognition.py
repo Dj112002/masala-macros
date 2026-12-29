@@ -10,6 +10,15 @@ score it:
     portion_error     mean |estimate - true grams| / true grams, only for photos with weighed portions
 
 Example: masala_dosa.jpg, 2 runs -> recall 1.0, decorations 0, dish_key_stable 1.0.
+
+PORTION ACCURACY uses its own dataset of WEIGHED meals (evals/dataset/portions.yaml): every food was put on
+a kitchen scale before the photo, so the AI's gram estimate can be compared with the truth. Portion size
+drives every calorie number, so this is checked separately:
+
+    portion_error     mean |estimate - weighed grams| / weighed grams   e.g. 0.18 = 18 % off on average
+    portion_coverage  share of weighed foods the AI found (a missed food has no estimate to check)
+
+Both gates fail if any expected photo/meal has no complete result (see evals/common.py).
 """
 
 from __future__ import annotations
@@ -23,9 +32,13 @@ from langfuse import Evaluation
 
 from app.services.image_processing import prepare_image
 from app.services.recognition import NotFoodError, recognize_food
+from evals.common import missing_items
 
 DATASET_DIR = Path(__file__).resolve().parent / "dataset"
 DATASET_NAME = "food-recognition"
+PORTION_DATASET_NAME = "portion-accuracy"
+REQUIRED_SCORES = ("recall", "decorations", "dish_key_stable")
+PORTION_REQUIRED_SCORES = ("portion_error", "portion_coverage")
 
 
 def matches(name: str, words: list[str]) -> bool:
@@ -53,6 +66,26 @@ def load_items() -> list[dict]:
     return [{"input": {"file": lab["file"], "cuisine": lab.get("cuisine")},
              "expected_output": {k: lab.get(k, []) for k in ("expected", "optional", "must_not")},
              "metadata": {"notes": lab.get("notes", "")}} for lab in labels]
+
+
+def load_portion_items(path: Path | None = None) -> list[dict]:
+    """Weighed meals as experiment items. Rejects incomplete entries instead of guessing (no weight = no item)."""
+    data = yaml.safe_load((path or DATASET_DIR / "portions.yaml").read_text()) or {}
+    items = []
+    for n, meal in enumerate(data.get("meals") or [], start=1):
+        where = f"portions.yaml meal {n} ({meal.get('file', 'no file')})"
+        for key in ("file", "weighed_on", "items"):
+            if not meal.get(key):
+                raise ValueError(f"{where}: '{key}' is required")
+        for food in meal["items"]:
+            grams = food.get("grams")
+            if not food.get("any_of") or not isinstance(grams, (int, float)) or grams <= 0:
+                raise ValueError(f"{where}: every item needs any_of and a weighed grams value > 0, got {food}")
+        items.append({"input": {"file": meal["file"], "cuisine": meal.get("cuisine")},
+                      "expected_output": {"expected": meal["items"], "optional": meal.get("optional", []),
+                                          "must_not": []},
+                      "metadata": {"weighed_on": str(meal["weighed_on"]), "notes": meal.get("notes", "")}})
+    return items
 
 
 def item_input(item):
@@ -129,7 +162,21 @@ def eval_portion_error(*, output, expected_output, **_):
     return [Evaluation(name="portion_error", value=statistics.mean(errors))] if errors else []
 
 
+def eval_portion_coverage(*, output, expected_output, **_):
+    """Share of weighed foods found, over all runs. Missed foods can't be portion-checked, so this keeps
+    portion_error honest: 10 % error on half the foods is not a good result."""
+    weighed = [e for e in expected_output["expected"] if e.get("grams")]
+    if not weighed:
+        return []
+    found = [any(matches(i["name"], e["any_of"]) for i in r["items"]) for r in output["runs"] for e in weighed]
+    missed = sorted({e["any_of"][0] for r in output["runs"] for e in weighed
+                     if not any(matches(i["name"], e["any_of"]) for i in r["items"])})
+    return [Evaluation(name="portion_coverage", value=sum(found) / len(found) if found else 0.0,
+                       comment=f"missed: {', '.join(missed)}" if missed else None)]
+
+
 ITEM_EVALUATORS = [eval_recall, eval_decorations, eval_extra_items, eval_dish_key_stable, eval_portion_error]
+PORTION_EVALUATORS = [eval_portion_error, eval_portion_coverage]
 
 
 # ---- whole-run evaluators (one number for the whole experiment) -------------------------------
@@ -138,22 +185,68 @@ def _values(item_results, name):
     return [e.value for r in item_results for e in r.evaluations if e.name == name]
 
 
-def run_summary(*, item_results, **_):
-    """Averages across photos; these are what the quality gate checks."""
-    out = []
-    for name, agg, label in (("recall", statistics.mean, "avg_recall"),
-                             ("decorations", sum, "total_decorations"),
-                             ("dish_key_stable", statistics.mean, "avg_dish_key_stability"),
-                             ("portion_error", statistics.mean, "avg_portion_error")):
-        vals = _values(item_results, name)
-        if vals:
-            out.append(Evaluation(name=label, value=round(agg(vals), 4)))
-    return out
+def item_id(item) -> str:
+    return item_input(item)["file"]
+
+
+def make_run_summary(expected_files: list[str]):
+    """Averages across photos; these are what the quality gate checks. A photo that crashed counts as
+    recall 0 (it found nothing), and is listed in photos_missing."""
+    expected_files = list(expected_files)
+
+    def run_summary(*, item_results, **_):
+        missing = missing_items(item_results, expected_files, item_id, REQUIRED_SCORES)
+        recalls = _values(item_results, "recall")
+        out = [Evaluation(name="photos_expected", value=len(expected_files)),
+               Evaluation(name="photos_missing", value=len(missing), comment="; ".join(missing) or None),
+               Evaluation(name="avg_recall", value=round(sum(recalls) / (len(expected_files) or 1), 4))]
+        for name, agg, label in (("decorations", sum, "total_decorations"),
+                                 ("dish_key_stable", statistics.mean, "avg_dish_key_stability"),
+                                 ("portion_error", statistics.mean, "avg_portion_error")):
+            vals = _values(item_results, name)
+            if vals:
+                out.append(Evaluation(name=label, value=round(agg(vals), 4)))
+        return out
+    return run_summary
+
+
+def make_portion_summary(expected_files: list[str]):
+    """Portion accuracy over ALL weighed meals; a meal without both scores is listed in meals_missing."""
+    expected_files = list(expected_files)
+
+    def run_summary(*, item_results, **_):
+        missing = missing_items(item_results, expected_files, item_id, PORTION_REQUIRED_SCORES)
+        out = [Evaluation(name="weighed_meals", value=len(expected_files)),
+               Evaluation(name="meals_missing", value=len(missing), comment="; ".join(missing) or None)]
+        for name, label in (("portion_error", "avg_portion_error"), ("portion_coverage", "avg_portion_coverage")):
+            vals = _values(item_results, name)
+            if vals:
+                out.append(Evaluation(name=label, value=round(statistics.mean(vals), 4)))
+        return out
+    return run_summary
+
+
+def portion_gate(summary: dict, thresholds: dict) -> list[str]:
+    """Problems for the portion suite. Call only when there are at least min_weighed_meals meals."""
+    problems = []
+    if summary.get("meals_missing") is None:
+        problems.append("the run summary is missing, so no meal can be trusted")
+    elif summary["meals_missing"]:
+        problems.append(f"{summary['meals_missing']} of {summary['weighed_meals']} weighed meals have no complete result")
+    if summary.get("avg_portion_error") is None or summary["avg_portion_error"] > thresholds["max_portion_error"]:
+        problems.append(f"portion error {summary.get('avg_portion_error')} > {thresholds['max_portion_error']}")
+    if summary.get("avg_portion_coverage") is None or summary["avg_portion_coverage"] < thresholds["min_portion_coverage"]:
+        problems.append(f"portion coverage {summary.get('avg_portion_coverage')} < {thresholds['min_portion_coverage']}")
+    return problems
 
 
 def gate(summary: dict, thresholds: dict) -> list[str]:
-    """Problems compared with config/evals.yaml (empty list = pass)."""
+    """Problems compared with config/evals.yaml (empty list = pass). A missing number is a failure."""
     problems = []
+    if summary.get("photos_missing") is None:
+        problems.append("the run summary is missing, so no photo can be trusted")
+    elif summary["photos_missing"]:
+        problems.append(f"{summary['photos_missing']} of {summary['photos_expected']} photos have no complete result")
     if summary.get("avg_recall", 0) < thresholds["min_recall"]:
         problems.append(f"recall {summary.get('avg_recall')} < {thresholds['min_recall']}")
     if summary.get("total_decorations", 0) > thresholds["max_decorations"]:

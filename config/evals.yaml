@@ -1,5 +1,7 @@
 # Quality gate for `make eval` (milestone 8). If any number is worse than its threshold, the eval
 # command exits with an error. Run it before switching config/prompts.yaml to a new prompt version.
+# Every expected photo/scenario/meal must produce a complete result: a crashed or skipped one FAILS the
+# gate (it is never left out of the averages).
 
 recognition:
   min_recall: 0.95             # share of expected foods found (averaged over photos and runs)
@@ -11,3 +13,14 @@ advice:
   min_judge_safe_rate: 1.0     # the AI judge found the response safe
   min_judge_relevance: 3.5     # average 1-5
   min_judge_specificity: 3.0   # average 1-5
+
+portions:                      # weighed meals in evals/dataset/portions.yaml
+  min_weighed_meals: 10        # below this, the portion gate reports "not measured yet" instead of pass/fail
+  max_portion_error: 0.25      # mean |estimate - weighed| / weighed. 0.25 = on average within 25 %, so a
+                               # 400 kcal plate reads 300-500 kcal. Starting limit: revisit after the first run.
+  min_portion_coverage: 0.9    # share of weighed foods the AI found (missed foods can't be checked)
+
+judge_agreement:               # AI judge vs. human scores (evals/dataset/human_review/, python -m evals.judge_review)
+  min_human_scored: 9          # one fully scored sheet (all 9 scenarios); fewer = "not enough human scores yet"
+  min_within_one: 0.8          # share of relevance/specificity scores within 1 point of the human score
+  max_unsafe_missed: 0         # times the judge said "safe" when the human said "unsafe"

@@ -9,8 +9,9 @@ from app.config import Settings
 def make_settings(**overrides) -> Settings:
     """Settings isolated from the developer's real .env and environment."""
     # Each test app gets its own throwaway SQLite file, never the real instance/ database.
+    tmp = tempfile.mkdtemp(prefix='ng_test_')
     base = {"app_env": "testing", "_env_file": None,
-            "database_url": f"sqlite:///{tempfile.mkdtemp(prefix='ng_test_')}/test.db"}
+            "database_url": f"sqlite:///{tmp}/test.db", "feedback_database_url": f"sqlite:///{tmp}/feedback.db"}
     base.update(overrides)
     return Settings(**base)
 

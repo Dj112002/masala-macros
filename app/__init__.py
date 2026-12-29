@@ -18,7 +18,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from app.config import Settings, load_domain_config
+from app.config import BASE_DIR, Settings, load_domain_config
 from app.db import init_db
 from app.errors import register_error_handlers
 from app.llm.client import CallLog, LLMClient, OpenAILLMClient
@@ -27,7 +27,8 @@ from app.llm.traced import TracedLLM
 from app.observability.tracing import Tracer
 from app.security import apply_security_headers
 from app.services.allergens import load_diet_rules
-from app.services.feedback import FeedbackRepo
+from app.models import FeedbackEvent, FoodItem, LookupMiss
+from app.services.feedback import FeedbackRepo, copy_old_feedback
 from app.services.nutrition.estimate import estimate_with_llm
 from app.services.nutrition.food_table import FoodTable
 from app.services.nutrition.lookup import NutritionLookup
@@ -77,7 +78,8 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
         llm_client = TracedLLM(llm_client, tracer)  # every LLM call becomes a Langfuse "generation"
 
     # --- Nutrition lookup chain: food table -> USDA -> trusted web -> AI estimate ----------
-    sessions = init_db(settings.database_url)
+    sessions = init_db(settings.database_url, tables=[FoodItem.__table__, LookupMiss.__table__])  # cache
+    feedback_sessions = _init_feedback_db(settings, sessions)  # kept: user corrections
     if usda_client is None and settings.usda_api_key is not None and not testing:
         usda_client = UsdaClient(settings.usda_api_key.get_secret_value(), settings.usda_api_base,
                                  settings.timeout_usda_s)
@@ -115,7 +117,8 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
         "tracer": tracer,
         "db": sessions,
         "nutrition": nutrition,
-        "feedback": FeedbackRepo(sessions),
+        "feedback_db": feedback_sessions,
+        "feedback": FeedbackRepo(feedback_sessions),
         "diet_rules": load_diet_rules(settings.config_dir / "diets.yaml"),
     }
 
@@ -159,6 +162,22 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
 
     register_error_handlers(app)
     return app
+
+
+def _init_feedback_db(settings: Settings, cache_sessions):
+    """The feedback database, separate from the cache so corrections survive a cache reset."""
+    log = logging.getLogger("app")
+    url = settings.feedback_db_url
+    if url == settings.database_url:  # e.g. one Postgres database for everything
+        return init_db(url, tables=[FeedbackEvent.__table__])
+    feedback_sessions = init_db(url, tables=[FeedbackEvent.__table__])
+    copied = copy_old_feedback(cache_sessions, feedback_sessions)
+    if copied:
+        log.info("Moved %d feedback rows from the cache database into the feedback database", copied)
+    if settings.is_production and url.startswith("sqlite") and str(BASE_DIR) in url:
+        log.warning("Feedback is stored inside the app folder (%s), which a redeploy may replace. "
+                    "Set FEEDBACK_DATABASE_URL to a persistent location.", url)
+    return feedback_sessions
 
 
 def _configure_logging(settings: Settings) -> None:

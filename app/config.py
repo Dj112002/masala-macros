@@ -8,6 +8,7 @@ Two kinds of configuration:
 
 from __future__ import annotations
 
+import os
 from functools import cached_property
 from pathlib import Path
 from typing import Literal
@@ -38,6 +39,9 @@ class Settings(BaseSettings):
     # LLM / external APIs
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-6-luna"
+    # Evals only: the AI judge that scores the advice must be a DIFFERENT model from openai_model,
+    # so a model never grades its own writing (evals/run.py refuses to run if they are the same).
+    openai_judge_model: str = "gpt-5.5"
     usda_api_key: SecretStr | None = None
     tavily_api_key: SecretStr | None = None
     langfuse_public_key: SecretStr | None = None
@@ -47,7 +51,12 @@ class Settings(BaseSettings):
     langfuse_log_advice_text: bool = False
 
     # Storage
+    # The food table + lookup misses: a CACHE. Losing it only costs a few repeat lookups.
     database_url: str = f"sqlite:///{BASE_DIR / 'instance' / 'nutrition_guide.db'}"
+    # User corrections: KEPT. A separate database, so the cache can reset without losing feedback.
+    # Unset = /home/data/feedback.db on Azure App Service (/home survives restarts and redeploys),
+    # instance/feedback.db everywhere else. On Postgres, point both URLs at the same database.
+    feedback_database_url: str | None = None
 
     # Limits and timeouts (seconds)
     max_upload_mb: int = Field(default=10, ge=1, le=50)
@@ -77,6 +86,14 @@ class Settings(BaseSettings):
         if self.app_env == "production" and self.secret_key.get_secret_value() == DEFAULT_SECRET_KEY:
             raise ValueError("SECRET_KEY must be set to a strong random value in production.")
         return self
+
+    @property
+    def feedback_db_url(self) -> str:
+        if self.feedback_database_url:
+            return self.feedback_database_url
+        if os.getenv("WEBSITE_SITE_NAME"):  # set by Azure App Service on every app
+            return "sqlite:////home/data/feedback.db"
+        return f"sqlite:///{self.instance_dir / 'feedback.db'}"
 
     @property
     def is_production(self) -> bool:

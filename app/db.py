@@ -26,8 +26,11 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.models import Base
 
 
-def init_db(database_url: str) -> sessionmaker[Session]:
+def init_db(database_url: str, tables: list | None = None) -> sessionmaker[Session]:
     """Create the engine and any missing tables; return a factory that makes new sessions.
+
+    `tables`: only create these (e.g. [FeedbackEvent.__table__] for the feedback database).
+    None = every table.
 
     Note: `create_all` only creates tables that don't exist yet; it never changes existing ones.
     Once the schema starts changing, Alembic migrations will replace this (planned for later).
@@ -57,6 +60,6 @@ def init_db(database_url: str) -> sessionmaker[Session]:
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
 
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine, tables=tables)
     # expire_on_commit=False: objects stay readable after commit, even once the session is closed.
     return sessionmaker(engine, expire_on_commit=False)

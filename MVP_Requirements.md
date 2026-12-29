@@ -430,6 +430,10 @@ Criteria: widely used (millions of users), well regarded, and preferably backed 
 | 2026-11-22 | Web search uses **OpenAI web search only** (Tavily off via `WEB_SEARCH_USE_TAVILY=false`): ~$0.011 per new dish instead of ~$0.035 |
 | 2026-11-22 | food_recognition **v3** active: adds `dish_key` (standard name, e.g. "dal tadka") used by the saved-food table and web search; failed lookups remembered for 24 h |
 | 2026-11-22 | Measured cost: ~$0.0004 per photo when foods are already saved; ~$0.03–0.04 extra per NEW mixed dish (web search). Tavily depth "advanced" (basic returned off-topic pages) |
+| 2026-12-30 | Review follow-up: quality gate fails if any expected photo/scenario/meal has no complete result (Langfuse drops crashed items, so averages hid failures) |
+| 2026-12-30 | Advice judge uses a different model (`OPENAI_JUDGE_MODEL`, gpt-5.5) from the advice writer (gpt-6-luna); human-review sheets + agreement check added (no human scores yet) |
+| 2026-12-30 | Portion-accuracy eval on weighed meals (`portions.yaml`): limit 25 % mean error, 90 % coverage, needs ≥ 10 meals. Not measured yet: no meals weighed |
+| 2026-12-30 | User corrections moved to their own database (Azure: `/home/data/feedback.db`), separate from the food-table cache that may reset; `langfuse==5.2.0` pinned in requirements |
 | 2026-11-21 | food_recognition **v2** active: estimate ONE person's serving from shared/serving dishes (A/B test: biryani 600–700 g → 350 g; other dishes unchanged; recall 100% both) |
 
 ### Still open

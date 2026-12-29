@@ -9,7 +9,7 @@ CSS_OUT := app/static/css/app.css
 # 5000 is taken by AirPlay Receiver on macOS, so default to 5001.
 PORT    ?= 5001
 
-.PHONY: help setup css css-watch run test eval eval-recognition eval-advice compare-prompts docker-build docker-up docker-down clean
+.PHONY: help setup css css-watch run test eval eval-recognition eval-advice eval-portions judge-review compare-prompts docker-build docker-up docker-down clean
 
 help:
 	@echo "make setup        Create venv, install deps, install Tailwind CLI, build CSS"
@@ -18,7 +18,8 @@ help:
 	@echo "make run          Start Flask dev server on http://127.0.0.1:$(PORT)"
 	@echo "make test         Run the test suite"
 	@echo "make eval         Run all evaluations + quality gate (paid, ~$$0.01; results in Langfuse if configured)"
-	@echo "make eval-recognition / make eval-advice   Run one suite"
+	@echo "make eval-recognition / make eval-advice / make eval-portions   Run one suite"
+	@echo "make judge-review  Compare the AI judge with human scores (evals/dataset/human_review/, free)"
 	@echo "make compare-prompts A=v1 B=v2  A/B test two prompt versions (paid)"
 	@echo "make docker-build Build the production Docker image"
 	@echo "make docker-up    Run the app in Docker on http://127.0.0.1:8000"
@@ -53,6 +54,12 @@ eval-recognition:
 
 eval-advice:
 	$(PY) -m evals.run --suite advice
+
+eval-portions:
+	$(PY) -m evals.run --suite portions
+
+judge-review:
+	$(PY) -m evals.judge_review
 
 # Usage: make compare-prompts A=v1 B=v2
 compare-prompts:

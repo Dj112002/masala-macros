@@ -1,3 +1,4 @@
+# Includes everything in requirements.txt, including langfuse==5.2.0 (used by evals/ and the eval tests).
 -r requirements.txt
 pytest==9.2.0
 # Browser end-to-end tests. Uses your installed Google Chrome (no browser download).

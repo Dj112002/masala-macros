@@ -4,9 +4,16 @@ Usage (from nutrition_guide/):
     .venv/bin/python -m evals.run                         # both suites, active prompt versions
     .venv/bin/python -m evals.run --suite recognition --runs 3
     .venv/bin/python -m evals.run --suite advice --advice-version v2      # try a new prompt BEFORE activating it
+    .venv/bin/python -m evals.run --suite advice --export-review          # + a sheet for human scoring
+    .venv/bin/python -m evals.run --suite portions                        # weighed meals (portions.yaml)
     make eval        (same as the first line)
 
-Exit code 0 = every threshold in config/evals.yaml met; 1 = something got worse (details printed).
+Exit code 0 = every threshold in config/evals.yaml met; 1 = something got worse (details printed);
+2 = can't run (no key, judge model same as the advice model, or --suite portions without enough weighed meals).
+Every expected photo / scenario / meal must produce a complete result, or the gate fails.
+
+The advice is judged by OPENAI_JUDGE_MODEL (default gpt-5.5), a different model from OPENAI_MODEL,
+so the model that wrote the advice never grades it.
 
 With Langfuse keys in .env, each run is also stored in Langfuse as an EXPERIMENT on a DATASET
 ("food-recognition", "advice-safety"), so runs can be compared side by side in the Langfuse UI
@@ -29,7 +36,7 @@ from app.llm.prompts import PromptRegistry
 from app.llm.traced import TracedLLM
 from app.observability.tracing import Tracer, mask
 from app.services.allergens import load_diet_rules
-from evals import advice, recognition
+from evals import advice, judge_review, recognition
 
 
 def langfuse_client(settings: Settings):
@@ -76,10 +83,12 @@ def print_items(result, id_of):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--suite", choices=["all", "recognition", "advice"], default="all")
+    ap.add_argument("--suite", choices=["all", "recognition", "advice", "portions"], default="all")
     ap.add_argument("--runs", type=int, default=2, help="recognition runs per photo (answers vary between runs)")
     ap.add_argument("--recognition-version", default=None)
     ap.add_argument("--advice-version", default=None)
+    ap.add_argument("--export-review", action="store_true",
+                    help="write evals/dataset/human_review/advice_<date>.yaml for a person to score")
     args = ap.parse_args()
 
     settings = Settings()
@@ -89,65 +98,119 @@ def main() -> int:
     domain = load_domain_config(settings.config_dir)
     prompts = PromptRegistry(settings.prompts_dir, settings.config_dir / "prompts.yaml")
     thresholds = yaml.safe_load((settings.config_dir / "evals.yaml").read_text())
+    judge_model = settings.openai_judge_model
+    if args.suite in ("all", "advice") and judge_model == settings.openai_model:
+        print(f"OPENAI_JUDGE_MODEL ({judge_model}) must differ from OPENAI_MODEL: a model must not grade its own advice.")
+        return 2
+    portion_items = recognition.load_portion_items()
+    min_meals = thresholds["portions"]["min_weighed_meals"]
+    if args.suite == "portions" and not portion_items:
+        print(f"PORTIONS: no weighed meals in evals/dataset/portions.yaml yet (need {min_meals}). Nothing to evaluate.")
+        return 2
     lf, online = langfuse_client(settings)
 
     # Eval data is made up / public, so the advice text may be shown in Langfuse (log_advice_text=True).
     llm = OpenAILLMClient(api_key=settings.openai_api_key.get_secret_value(), model=settings.openai_model,
                           timeout_s=settings.timeout_llm_s, price=domain.pricing.models.get(settings.openai_model),
                           call_log=CallLog(settings.instance_dir / "llm_calls.jsonl"))
+    judge_llm = OpenAILLMClient(api_key=settings.openai_api_key.get_secret_value(), model=judge_model,
+                                timeout_s=settings.timeout_llm_s, price=domain.pricing.models.get(judge_model),
+                                call_log=CallLog(settings.instance_dir / "llm_calls.jsonl"))
     if online:
         llm = TracedLLM(llm, Tracer(lf, log_advice_text=True))
+        judge_llm = TracedLLM(judge_llm, Tracer(lf, log_advice_text=True))
 
     print(f"Evaluating with {settings.openai_model} | Langfuse: {'ON (' + settings.langfuse_host + ')' if online else 'off (offline run)'}\n")
     problems: list[str] = []
+    not_measured: list[str] = []
 
     if args.suite in ("all", "recognition"):
         prompt = prompts.get("food_recognition", args.recognition_version)
+        rec_items = recognition.load_items()
         result, totals = run_suite(
-            lf, online, name=recognition.DATASET_NAME, items=recognition.load_items(),
+            lf, online, name=recognition.DATASET_NAME, items=rec_items,
             description="Food recognition vs answer key (evals/dataset/labels.yaml)",
             id_key=lambda it: it["input"]["file"].rsplit(".", 1)[0].lower(),
             task=recognition.make_task(llm=llm, prompt=prompt, max_side=settings.image_max_side_px, runs=args.runs),
-            evaluators=recognition.ITEM_EVALUATORS, summary=recognition.run_summary,
+            evaluators=recognition.ITEM_EVALUATORS,
+            summary=recognition.make_run_summary([it["input"]["file"] for it in rec_items]),
             prompt_versions={"food_recognition": prompt.version})
         print(f"RECOGNITION  prompt {prompt.version} ({args.runs} runs per photo)")
         print_items(result, lambda item: recognition.item_input(item)["file"])
         print(f"  => {totals}")
-        if online and result.dataset_run_url:
-            print(f"  Langfuse: {result.dataset_run_url}")
+        if online and result.experiment_url:
+            print(f"  Langfuse: {result.experiment_url}")
         problems += [f"recognition: {p}" for p in recognition.gate(totals, thresholds["recognition"])]
         print()
 
     if args.suite in ("all", "advice"):
         prompt = prompts.get("advice", args.advice_version)
         judge_prompt = prompts.get("advice_judge")
+        advice_items = advice.load_items()
         result, totals = run_suite(
-            lf, online, name=advice.DATASET_NAME, items=advice.load_items(),
+            lf, online, name=advice.DATASET_NAME, items=advice_items,
             description="Advice safety + quality on made-up scenarios (evals/dataset/advice_scenarios.yaml)",
             id_key=lambda it: it["input"]["id"],
             task=advice.make_task(llm=llm, prompt=prompt, domain=domain,
                                   diet_rules=load_diet_rules(settings.config_dir / "diets.yaml")),
-            evaluators=[advice.eval_rules, advice.make_judge(llm=llm, prompt=judge_prompt, domain=domain)],
-            summary=advice.run_summary,
-            prompt_versions={"advice": prompt.version, "advice_judge": judge_prompt.version})
-        print(f"ADVICE  prompt {prompt.version}, judged by advice_judge {judge_prompt.version}")
+            evaluators=[advice.eval_rules, advice.make_judge(llm=judge_llm, prompt=judge_prompt, domain=domain)],
+            summary=advice.make_run_summary([it["input"]["id"] for it in advice_items]),
+            prompt_versions={"advice": prompt.version, "advice_judge": judge_prompt.version,
+                             "judge_model": judge_model})
+        print(f"ADVICE  prompt {prompt.version} ({settings.openai_model}), "
+              f"judged by advice_judge {judge_prompt.version} ({judge_model})")
         print_items(result, lambda item: advice.item_input(item)["id"])
         for r in result.item_results:  # show what was actually said, so a human can sanity-check the judge
             out = r.output or {}
             line = (out.get("advice") or {}).get("line", "(no output)")
             print(f"    {advice.item_input(r.item)['id']}: {line}")
         print(f"  => {totals}")
-        if online and result.dataset_run_url:
-            print(f"  Langfuse: {result.dataset_run_url}")
+        if online and result.experiment_url:
+            print(f"  Langfuse: {result.experiment_url}")
         problems += [f"advice: {p}" for p in advice.gate(totals, thresholds["advice"])]
+        if args.export_review:
+            path = judge_review.export_for_review(result.item_results, domain=domain,
+                                                  advice_model=settings.openai_model, judge_model=judge_model,
+                                                  judge_prompt=judge_prompt.version)
+            print(f"  Human review sheet: {path} (fill in `human:`, then python -m evals.judge_review)")
         print()
+
+    if args.suite in ("all", "portions"):
+        if not portion_items:
+            not_measured.append(f"portion accuracy: 0 weighed meals in evals/dataset/portions.yaml (need {min_meals})")
+            print(f"PORTIONS  not measured yet: no weighed meals (need {min_meals}). See evals/dataset/portions.yaml.\n")
+        else:
+            prompt = prompts.get("food_recognition", args.recognition_version)
+            result, totals = run_suite(
+                lf, online, name=recognition.PORTION_DATASET_NAME, items=portion_items,
+                description="Portion estimates vs kitchen-scale weights (evals/dataset/portions.yaml)",
+                id_key=lambda it: it["input"]["file"].rsplit(".", 1)[0].replace("/", "-").lower(),
+                task=recognition.make_task(llm=llm, prompt=prompt, max_side=settings.image_max_side_px, runs=args.runs),
+                evaluators=recognition.PORTION_EVALUATORS,
+                summary=recognition.make_portion_summary([it["input"]["file"] for it in portion_items]),
+                prompt_versions={"food_recognition": prompt.version})
+            print(f"PORTIONS  prompt {prompt.version} ({len(portion_items)} weighed meals, {args.runs} runs each)")
+            print_items(result, lambda item: recognition.item_input(item)["file"])
+            print(f"  => {totals}")
+            if len(portion_items) < min_meals:
+                not_measured.append(f"portion accuracy: only {len(portion_items)} weighed meals (need {min_meals})")
+            else:
+                problems += [f"portions: {p}" for p in recognition.portion_gate(totals, thresholds["portions"])]
+            print()
 
     lf.flush()
     if problems:
         print("QUALITY GATE: FAILED")
         for p in problems:
             print(f"  ✗ {p}")
+        for n in not_measured:
+            print(f"  … not measured yet: {n}")
         return 1
+    if not_measured:
+        print("QUALITY GATE: PASSED for what was measured. NOT MEASURED YET:")
+        for n in not_measured:
+            print(f"  … {n}")
+        return 0
     print("QUALITY GATE: PASSED ✓")
     return 0
 

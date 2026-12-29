@@ -24,13 +24,28 @@ While editing templates, run `make css-watch` in a second terminal so Tailwind r
 | Command | What it does |
 |---|---|
 | `make test` | Run the test suite (includes browser tests in `tests/e2e/` if Google Chrome is installed) |
-| `make eval` | Run all **evaluations** (recognition + advice safety, with an AI judge) and the quality gate in `config/evals.yaml` (paid, ~$0.01). Results also go to Langfuse as experiments |
+| `make eval` | Run all **evaluations** (recognition + advice safety, with an AI judge + portion accuracy once weighed meals exist) and the quality gate in `config/evals.yaml` (paid, ~$0.01). Results also go to Langfuse as experiments |
+| `make eval-portions` | Portion estimates vs. kitchen-scale weights (`evals/dataset/portions.yaml`, needs 10 weighed meals) |
+| `make judge-review` | Compare the AI judge's scores with human scores (`evals/dataset/human_review/`, free) |
 | `make compare-prompts A=v1 B=v2` | A/B test two prompt versions on the eval photos (paid) |
 | `make css` | Build minified CSS once |
 | `make docker-up` | Build and run the production image on http://127.0.0.1:8000 (needs `SECRET_KEY` in `.env`) |
 | `make docker-down` | Stop it |
 
 Health check: `GET /health`. In development it also shows which API keys are configured (never their values).
+
+### How the evaluations are kept honest
+
+- **Strict gate:** every photo, advice scenario and weighed meal must come back with a complete result. A crashed
+  or skipped one fails the gate; it is never left out of the averages.
+- **Independent judge:** the advice is written by `OPENAI_MODEL` (gpt-6-luna) and scored by `OPENAI_JUDGE_MODEL`
+  (gpt-5.5). The eval refuses to run if they are the same model.
+- **Judge vs. human:** `python -m evals.run --suite advice --export-review` writes a review sheet to
+  `evals/dataset/human_review/`. A person fills in their own scores (the judge's scores are at the end of the file,
+  so they don't steer the reviewer), then `make judge-review` reports agreement. **No human scores yet**, so no
+  agreement is claimed.
+- **Portion accuracy:** `evals/dataset/portions.yaml` holds meals weighed on a kitchen scale, with the error limit in
+  `config/evals.yaml` (within 25 % on average). **No meals weighed yet**: the file explains how to add 10–15.
 
 ## Run with Docker (production mode, locally)
 
@@ -52,7 +67,9 @@ The live app runs on **Azure App Service** (Linux, Python 3.13, Free F1 plan).
 - **Startup command:** `gunicorn --bind=0.0.0.0 --timeout 120 wsgi:app`
 - **Secrets:** set as App Service environment variables (`APP_ENV=production`, `SECRET_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `USDA_API_KEY`, `TAVILY_API_KEY`, `SCM_DO_BUILD_DURING_DEPLOYMENT=true`). Never in the repo.
 - **CSS:** App Service doesn't run the Tailwind build, so the compiled `app/static/css/app.css` is committed. Run `make css` and commit it after changing templates.
-- **Data:** the SQLite food table is a cache and may reset when Azure restarts the app.
+- **Data:** the SQLite food table is a cache and may reset when Azure restarts the app. **User corrections are kept
+  separately** in `/home/data/feedback.db` (chosen automatically on App Service; `/home` survives restarts and
+  redeploys). Override with `FEEDBACK_DATABASE_URL`. Corrections saved before this change are copied over once.
 
 ## What one analysis does (and costs)
 
@@ -70,7 +87,7 @@ app/
   errors.py        JSON errors for /api/*, friendly HTML pages otherwise
   security.py      CSP and other security headers
   routes/          pages.py (HTML), api.py (JSON: analyze, lookup, advice, feedback, profile/compute)
-  db.py, models.py SQLAlchemy (food_items, feedback_events)
+  db.py, models.py SQLAlchemy: cache db (food_items, lookup_misses) + feedback db (feedback_events)
   llm/             OpenAI client wrapper (cost/latency log), versioned prompt registry
   schemas/         shared data contracts (nutrition, profile, personalization, recognition)
   services/        image_processing, recognition, profile_calc, allergens, personalization, guardrails, feedback
@@ -79,7 +96,9 @@ app/
   static/          src/input.css (Tailwind source), js/, vendor/ (Alpine.js), img/
 config/            trusted_sources, nutrition_defaults, allergens, diets, profile_options, prompts, pricing (YAML)
 prompts/           versioned LLM prompts (food_recognition, usda_match, web_nutrition, nutrition_extraction, nutrition_estimate, advice)
-evals/dataset/     answer key (labels.yaml) + test photos (images/ not committed)
+evals/             run.py (suites + gate), judge_review.py (judge vs human), common.py (completeness check)
+evals/dataset/     answer key (labels.yaml), advice scenarios, weighed meals (portions.yaml), human_review/,
+                   test photos (images/ not committed)
 scripts/           install_tailwind.sh (checksum-verified Tailwind CLI download)
 tests/             pytest suite
 ```
