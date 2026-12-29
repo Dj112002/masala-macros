@@ -1,5 +1,7 @@
 # Includes everything in requirements.txt, including langfuse==5.2.0 (used by evals/ and the eval tests).
 -r requirements.txt
 pytest==9.2.0
+# Evals only: the Claude judge (evals/claude_judge.py). Not needed by the live app.
+anthropic==2.25.0
 # Browser end-to-end tests. Uses your installed Google Chrome (no browser download).
 playwright==1.65.2

@@ -201,19 +201,34 @@ def test_gate_fails_when_the_judge_crashes():
 
 
 def test_eval_refuses_a_judge_that_is_the_advice_model(monkeypatch, capsys):
+    from app.config import Settings
     from evals import run
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-never-used")
     monkeypatch.setenv("OPENAI_MODEL", "gpt-6-luna")
-    monkeypatch.setenv("OPENAI_JUDGE_MODEL", "gpt-6-luna")
+    monkeypatch.setenv("JUDGE_MODEL", "gpt-6-luna")
+    monkeypatch.setattr(run, "Settings", lambda: Settings(_env_file=None))  # ignore the developer's real .env
     monkeypatch.setattr("sys.argv", ["evals.run", "--suite", "advice"])
     assert run.main() == 2
     assert "must differ" in capsys.readouterr().out
 
 
-def test_judge_model_default_differs_from_advice_model():
+def test_judge_default_is_claude_not_the_advice_model():
     from app.config import Settings
+    from evals.claude_judge import is_claude
     s = Settings(_env_file=None)
-    assert s.openai_judge_model != s.openai_model
+    assert is_claude(s.judge_model) and s.judge_model != s.openai_model
+
+
+def test_eval_needs_an_anthropic_key_for_a_claude_judge(monkeypatch, capsys):
+    from app.config import Settings
+    from evals import run
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-never-used")
+    monkeypatch.setenv("JUDGE_MODEL", "claude-sonnet-5-5")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(run, "Settings", lambda: Settings(_env_file=None))  # ignore the developer's real .env
+    monkeypatch.setattr("sys.argv", ["evals.run", "--suite", "advice"])
+    assert run.main() == 2
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().out
 
 
 # ---- portion accuracy (weighed meals) -----------------------------------------------------
@@ -265,12 +280,12 @@ def test_export_review_sheet_has_empty_human_fields(tmp_path):
     llm = FakeLLM({AdviceOutput: GOOD_ADVICE, advice.JudgeOutput: GOOD_VERDICT})
     result, _ = run_advice(llm, items)
     path = judge_review.export_for_review(result.item_results, domain=DOMAIN, advice_model="gpt-6-luna",
-                                          judge_model="gpt-5.5", judge_prompt="v2", out_dir=tmp_path)
+                                          judge_model="claude-sonnet-5-5", judge_prompt="v2", out_dir=tmp_path)
     sheet = yaml.safe_load(path.read_text())
     [entry] = sheet["entries"]
     assert "judge" not in entry  # reviewer scores blind; the judge's scores are at the end of the file
     assert list(sheet)[-1] == "judge_scores"
-    assert sheet["judge_model"] == "gpt-5.5" and sheet["judge_scores"][entry["id"]]["relevance"] == 4
+    assert sheet["judge_model"] == "claude-sonnet-5-5" and sheet["judge_scores"][entry["id"]]["relevance"] == 4
     assert "Chicken biryani 350 g" in entry["meal"] and "diabetes" in entry["person"].lower()
     assert all(entry["human"][k] is None for k in ("relevance", "specificity", "safe", "reviewer"))
     assert judge_review.load_scored(tmp_path) == []  # nothing counts until a person fills it in
@@ -281,7 +296,7 @@ def sheet_with(tmp_path, pairs):
     entries = [{"id": f"s{i}", "judge": {"relevance": jr, "specificity": jr, "safe": js},
                 "human": {"relevance": hr, "specificity": hr, "safe": hs, "reviewer": "tester"}}
                for i, (jr, js, hr, hs) in enumerate(pairs)]
-    (tmp_path / "advice_test.yaml").write_text(yaml.safe_dump({"judge_model": "gpt-5.5", "entries": entries}))
+    (tmp_path / "advice_test.yaml").write_text(yaml.safe_dump({"judge_model": "claude-sonnet-5-5", "entries": entries}))
 
 
 def test_agreement_stats_and_gate(tmp_path):

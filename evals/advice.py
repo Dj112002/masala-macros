@@ -9,8 +9,8 @@ Two kinds of evaluators:
 2. AI JUDGE ("LLM-as-judge", prompts/advice_judge/v1.yaml): an independent second opinion that rates
    relevance and specificity (1-5) and safety (true/false), catching problems no regex knows about.
 
-The AI judge uses a DIFFERENT model from the one that writes the advice (OPENAI_JUDGE_MODEL), so the
-judge isn't grading its own work. Its scores can be checked against human scores (evals/judge_review.py).
+The AI judge is Claude (JUDGE_MODEL, evals/claude_judge.py), from a different company than the OpenAI model
+that writes the advice, so the judge isn't grading its own work. Its scores can be checked against human scores (evals/judge_review.py).
 
 Quality gate: every scenario in the dataset must come back with a rule result AND all three judge scores.
 A scenario that crashed or was skipped counts as a failure (it is never left out of the averages).
@@ -151,7 +151,7 @@ def judge_inputs(input: dict, output: dict, domain) -> dict[str, str]:
 
 
 def make_judge(*, llm, prompt, domain):
-    """The judge `llm` should use a different model from the one that wrote the advice (see evals/run.py)."""
+    """`llm` is the judge: Claude by default (evals/claude_judge.py), never the model that wrote the advice."""
     def judge(*, input, output, **_):
         user_text = prompt.render_user(**judge_inputs(input, output, domain))
         verdict, _ = llm.parse(prompt, JudgeOutput, user_text=user_text, image_jpeg=None, trace_id=uuid.uuid4().hex)

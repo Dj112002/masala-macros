@@ -9,11 +9,11 @@ Usage (from nutrition_guide/):
     make eval        (same as the first line)
 
 Exit code 0 = every threshold in config/evals.yaml met; 1 = something got worse (details printed);
-2 = can't run (no key, judge model same as the advice model, or --suite portions without enough weighed meals).
+2 = can't run (missing key, judge model same as the advice model, or --suite portions without weighed meals).
 Every expected photo / scenario / meal must produce a complete result, or the gate fails.
 
-The advice is judged by OPENAI_JUDGE_MODEL (default gpt-5.5), a different model from OPENAI_MODEL,
-so the model that wrote the advice never grades it.
+The advice is written by OpenAI (OPENAI_MODEL) and judged by Claude (JUDGE_MODEL, default claude-sonnet-5-5,
+needs ANTHROPIC_API_KEY), so no model or company grades its own work.
 
 With Langfuse keys in .env, each run is also stored in Langfuse as an EXPERIMENT on a DATASET
 ("food-recognition", "advice-safety"), so runs can be compared side by side in the Langfuse UI
@@ -37,6 +37,7 @@ from app.llm.traced import TracedLLM
 from app.observability.tracing import Tracer, mask
 from app.services.allergens import load_diet_rules
 from evals import advice, judge_review, recognition
+from evals.claude_judge import ClaudeJudgeClient, is_claude
 
 
 def langfuse_client(settings: Settings):
@@ -98,9 +99,13 @@ def main() -> int:
     domain = load_domain_config(settings.config_dir)
     prompts = PromptRegistry(settings.prompts_dir, settings.config_dir / "prompts.yaml")
     thresholds = yaml.safe_load((settings.config_dir / "evals.yaml").read_text())
-    judge_model = settings.openai_judge_model
-    if args.suite in ("all", "advice") and judge_model == settings.openai_model:
-        print(f"OPENAI_JUDGE_MODEL ({judge_model}) must differ from OPENAI_MODEL: a model must not grade its own advice.")
+    judge_model = settings.judge_model
+    needs_judge = args.suite in ("all", "advice")
+    if needs_judge and judge_model == settings.openai_model:
+        print(f"JUDGE_MODEL ({judge_model}) must differ from OPENAI_MODEL: a model must not grade its own advice.")
+        return 2
+    if needs_judge and is_claude(judge_model) and settings.anthropic_api_key is None:
+        print(f"ANTHROPIC_API_KEY is not set in .env (needed for the Claude judge {judge_model}).")
         return 2
     portion_items = recognition.load_portion_items()
     min_meals = thresholds["portions"]["min_weighed_meals"]
@@ -113,12 +118,18 @@ def main() -> int:
     llm = OpenAILLMClient(api_key=settings.openai_api_key.get_secret_value(), model=settings.openai_model,
                           timeout_s=settings.timeout_llm_s, price=domain.pricing.models.get(settings.openai_model),
                           call_log=CallLog(settings.instance_dir / "llm_calls.jsonl"))
-    judge_llm = OpenAILLMClient(api_key=settings.openai_api_key.get_secret_value(), model=judge_model,
-                                timeout_s=settings.timeout_llm_s, price=domain.pricing.models.get(judge_model),
-                                call_log=CallLog(settings.instance_dir / "llm_calls.jsonl"))
+    judge_kwargs = dict(model=judge_model, timeout_s=settings.timeout_llm_s, price=domain.pricing.models.get(judge_model),
+                        call_log=CallLog(settings.instance_dir / "llm_calls.jsonl"))
+    if not needs_judge:
+        judge_llm = None
+    elif is_claude(judge_model):
+        judge_llm = ClaudeJudgeClient(api_key=settings.anthropic_api_key.get_secret_value(), **judge_kwargs)
+    else:
+        judge_llm = OpenAILLMClient(api_key=settings.openai_api_key.get_secret_value(), **judge_kwargs)
     if online:
         llm = TracedLLM(llm, Tracer(lf, log_advice_text=True))
-        judge_llm = TracedLLM(judge_llm, Tracer(lf, log_advice_text=True))
+        if judge_llm is not None:
+            judge_llm = TracedLLM(judge_llm, Tracer(lf, log_advice_text=True))
 
     print(f"Evaluating with {settings.openai_model} | Langfuse: {'ON (' + settings.langfuse_host + ')' if online else 'off (offline run)'}\n")
     problems: list[str] = []

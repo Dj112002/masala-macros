@@ -39,9 +39,11 @@ class Settings(BaseSettings):
     # LLM / external APIs
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-6-luna"
-    # Evals only: the AI judge that scores the advice must be a DIFFERENT model from openai_model,
-    # so a model never grades its own writing (evals/run.py refuses to run if they are the same).
-    openai_judge_model: str = "gpt-5.5"
+    # Evals only: the AI judge that scores the advice. Claude (Anthropic), a different company from the
+    # advice writer (OpenAI), so no model or company grades its own work. A "gpt-..." name also works
+    # (OpenAI judge) but must differ from openai_model; evals/run.py refuses to run otherwise.
+    judge_model: str = "claude-sonnet-5-5"
+    anthropic_api_key: SecretStr | None = None  # only needed for a Claude judge (evals); not used by the app
     usda_api_key: SecretStr | None = None
     tavily_api_key: SecretStr | None = None
     langfuse_public_key: SecretStr | None = None

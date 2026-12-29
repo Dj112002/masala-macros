@@ -38,8 +38,9 @@ Health check: `GET /health`. In development it also shows which API keys are con
 
 - **Strict gate:** every photo, advice scenario and weighed meal must come back with a complete result. A crashed
   or skipped one fails the gate; it is never left out of the averages.
-- **Independent judge:** the advice is written by `OPENAI_MODEL` (gpt-6-luna) and scored by `OPENAI_JUDGE_MODEL`
-  (gpt-5.5). The eval refuses to run if they are the same model.
+- **Independent judge:** the advice is written by OpenAI (`OPENAI_MODEL`, gpt-6-luna) and scored by Claude from
+  Anthropic (`JUDGE_MODEL`, claude-sonnet-5-5, needs `ANTHROPIC_API_KEY` in `.env`, evals only). No model or company
+  grades its own work; the eval refuses to run if judge and writer are the same model.
 - **Judge vs. human:** `python -m evals.run --suite advice --export-review` writes a review sheet to
   `evals/dataset/human_review/`. A person fills in their own scores (the judge's scores are at the end of the file,
   so they don't steer the reviewer), then `make judge-review` reports agreement. **No human scores yet**, so no
